@@ -1,5 +1,5 @@
 let settings={},context;
-export function preferencesChanged(value){settings=value.settings||{};document.documentElement.dataset.motion=settings.animations===false?'off':'on';document.documentElement.dataset.accent=settings.accent||'sand';document.documentElement.style.setProperty('--ui-scale',settings.uiScale||1);document.documentElement.style.setProperty('--preview-lines',settings.previewLines||2);}
+export function preferencesChanged(value){settings=value.settings||{};document.documentElement.dataset.motion=settings.animations===false?'off':'on';document.documentElement.dataset.accent=settings.accent||'sand';document.documentElement.dataset.editorTheme=['nord','one-dark','github-dark','dracula'].includes(settings.appearance)?'true':'false';document.documentElement.style.setProperty('--ui-scale',settings.uiScale||1);document.documentElement.style.setProperty('--preview-lines',settings.previewLines||2);}
 export async function playCue({name,volume}){
   if(volume<=0)return;
   try{

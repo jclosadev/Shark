@@ -1,5 +1,6 @@
 const TOOLS = new Set(['pointer', 'select', 'pen', 'arrow', 'line', 'rect', 'ellipse', 'triangle', 'text', 'eraser']);
 const FONTS = new Set(['Manrope', 'Arial', 'Georgia', 'Verdana', 'Consolas', 'Times New Roman', 'Segoe UI']);
+function registerFonts(fonts){for(const name of FONTS)if(name.startsWith('SharkFont_'))FONTS.delete(name);for(const font of fonts)if(/^SharkFont_[a-f\d]{32}$/.test(font.family))FONTS.add(font.family);}
 const SHAPES = new Set(['pen', 'arrow', 'line', 'rect', 'ellipse', 'triangle', 'text']);
 const point = p => p && Number.isFinite(p.x) && Number.isFinite(p.y) && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1;
 function validateShape(value) {
@@ -69,4 +70,4 @@ class AnnotationBoard {
     if (value.phase === 'end') this.moving = null;
   }
 }
-module.exports = { AnnotationBoard, validateShape, FONTS };
+module.exports = { AnnotationBoard, validateShape, FONTS, registerFonts };

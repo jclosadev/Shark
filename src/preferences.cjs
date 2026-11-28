@@ -1,13 +1,14 @@
 const AUDIO_MODES = new Set(['none', 'microphone', 'system', 'both']);
 const VOICE_LANGUAGES = new Set(['auto', 'es', 'en', 'fr', 'de', 'it', 'pt', 'ca', 'ja', 'zh']);
 const { validateShortcuts } = require('./shortcuts.cjs');
+const {THEMES}=require('./themes.cjs');
 function preferences(value) {
   if (!value || typeof value !== 'object') throw new Error('Ajustes no válidos.');
   const next = {};
   for (const key of ['captureClipboard', 'autoTranscribe', 'startWithWindows', 'animations', 'launcherAlwaysOnTop', 'soundEffects', 'navigationSounds', 'recordingSounds', 'soundsWhileRecording', 'hideControlsOnStart', 'showPreviewAfterRecord', 'showSizes', 'captureDuringRecording', 'echoCancellation', 'noiseSuppression', 'autoCheckUpdates', 'autoDownloadUpdates', 'allowPrerelease']) if (typeof value[key] === 'boolean') next[key] = value[key];
   if (value.uiLanguage !== undefined) { if (!['es', 'en'].includes(value.uiLanguage)) throw new Error('Idioma de interfaz no válido.'); next.uiLanguage = value.uiLanguage; }
   if (value.voiceLanguage !== undefined) { if (!VOICE_LANGUAGES.has(value.voiceLanguage)) throw new Error('Idioma de voz no válido.'); next.voiceLanguage = value.voiceLanguage; }
-  if (value.appearance !== undefined) { if (!['dark', 'light', 'system'].includes(value.appearance)) throw new Error('Aspecto no válido.'); next.appearance = value.appearance; }
+  if (value.appearance !== undefined) { if (!THEMES.some(theme=>theme.id===value.appearance)) throw new Error('Aspecto no válido.'); next.appearance = value.appearance; }
   if (value.audioMode !== undefined) { if (!AUDIO_MODES.has(value.audioMode)) throw new Error('Modo de audio no válido.'); next.audioMode = value.audioMode; }
   if (value.microphoneId !== undefined) { if (typeof value.microphoneId !== 'string' || value.microphoneId.length > 512) throw new Error('Micrófono no válido.'); next.microphoneId = value.microphoneId; }
   if (value.frameRate !== undefined) { if (![30, 60].includes(value.frameRate)) throw new Error('Frecuencia no válida.'); next.frameRate = value.frameRate; }

@@ -18,6 +18,8 @@ contextBridge.exposeInMainWorld('shark', {
   openRecordings: id => invoke('open-recordings', id),
   openSetup: () => invoke('open-setup'),
   openSettings:()=>invoke('open-settings'),
+  importFonts:()=>invoke('import-fonts'),
+  removeFont:id=>invoke('remove-font',id),
   shortcutCapture:active=>invoke('shortcut-capture',active),
   hideRecording:()=>invoke('hide-recording'),
   toggleControls:()=>invoke('toggle-controls'),

@@ -2,12 +2,14 @@ import { icon, escapeHTML as esc } from './icons.js';
 import { paintAnnotations } from './drawing.js';
 import { applyState, t } from './locale.js';
 import {installFeedback} from './experience.js';
+import {syncFonts} from './fonts.js';
 const api = window.shark, $ = s => document.querySelector(s);
 const video = $('#capture-source'), canvas = $('#record-canvas'), context = canvas.getContext('2d', { alpha: false });
 let settings, mic = true, recorder, capture, micStream, canvasStream, id, chunks = Promise.resolve();
 let busy = false, startedAt = 0, pausedAt = 0, pausedDuration = 0, writeError = null, timerInterval, paintInterval;
 let audioMode='microphone', microphoneId='', audioContext, mixedAudio, audioRecorder, audioInterval, audioIndex=0, audioChunks=Promise.resolve(), audioStops=[];
 let preferenceStamp='';
+let importedFonts=[];
 let annotations = { tool: 'pointer', color: '#edc78d', size: 3, shapes: [], draft: null };
 const tools = [['pointer', 'Ratón · interactuar con la pantalla'], ['select','Seleccionar y mover'], ['pen', 'Lápiz libre'], ['arrow', 'Flecha'], ['line', 'Línea'], ['rect', 'Rectángulo · Shift para cuadrado'], ['ellipse', 'Círculo'], ['triangle', 'Triángulo'], ['text', 'Texto'], ['eraser', 'Borrar anotación']];
 const colors = [['cream', '#edc78d', 'Arena'], ['red', '#ef897d', 'Coral'], ['blue', '#83b9e8', 'Azul'], ['green', '#a6c59b', 'Verde'], ['white', '#f1ede4', 'Blanco']];
@@ -15,7 +17,8 @@ function note(text, error = false) { $('#recorder-note').textContent = text; $('
 function renderTools() {
   $('#annotation-tools').innerHTML = tools.map(([name, label]) => `<button class="recorder-tool ${annotations.tool === name ? 'active' : ''}" data-tool="${name}" title="${label}" aria-label="${label}" aria-pressed="${annotations.tool === name}">${icon(name)}</button>`).join('') + '<span class="toolbar-divider"></span>' + colors.map(([name, hex, label]) => `<button class="color-swatch color-${name} ${annotations.color === hex ? 'active' : ''}" data-color="${hex}" title="${label}" aria-label="Color ${label}" aria-pressed="${annotations.color === hex}"></button>`).join('') + `<select id="stroke-size" class="stroke-select" title="Grosor" aria-label="Grosor">${[1,2,3,4,5,6,8,10,12,16].map(size => `<option value="${size}" ${annotations.size === size ? 'selected' : ''}>${size}</option>`).join('')}</select><span class="toolbar-divider"></span><button id="undo-annotation" class="recorder-tool" title="Deshacer · Ctrl Z" aria-label="Deshacer">${icon('undo')}</button><button id="clear-annotations" class="recorder-tool" title="Limpiar anotaciones" aria-label="Limpiar anotaciones">${icon('trash')}</button>`;
   const selected=annotations.shapes[annotations.selected];$('#text-tools').hidden=!(annotations.tool==='text'||selected?.type==='text');
-  $('#text-tools').innerHTML=`<span class="text-tools-label">Tipografía</span><select id="text-font" title="Tipografía" aria-label="Tipografía">${['Manrope','Arial','Georgia','Verdana','Consolas','Times New Roman','Segoe UI'].map(font=>`<option ${font===annotations.textFont?'selected':''}>${font}</option>`).join('')}</select><select id="text-size" title="Tamaño" aria-label="Tamaño">${[8,10,12,14,16,18,20,24,28,32,36,48,60,72,96,120,144].map(size=>`<option ${size===annotations.textSize?'selected':''}>${size}</option>`).join('')}</select><button id="text-bold" class="recorder-tool ${annotations.bold?'active':''}" title="Negrita" aria-label="Negrita" aria-pressed="${annotations.bold}">${icon('bold')}</button>`;
+  const fontOptions=[...['Manrope','Arial','Georgia','Verdana','Consolas','Times New Roman','Segoe UI'].map(name=>({family:name,name})),...importedFonts];
+  $('#text-tools').innerHTML=`<span class="text-tools-label">Tipografía</span><select id="text-font" title="Tipografía" aria-label="Tipografía">${fontOptions.map(font=>`<option value="${esc(font.family)}" ${font.family===annotations.textFont?'selected':''}>${esc(font.name)}</option>`).join('')}</select><select id="text-size" title="Tamaño" aria-label="Tamaño">${[8,10,12,14,16,18,20,24,28,32,36,48,60,72,96,120,144].map(size=>`<option ${size===annotations.textSize?'selected':''}>${size}</option>`).join('')}</select><button id="text-bold" class="recorder-tool ${annotations.bold?'active':''}" title="Negrita" aria-label="Negrita" aria-pressed="${annotations.bold}">${icon('bold')}</button>`;
 }
 function update() {
   $('#recorder-close').innerHTML = icon(recorder?'minus':'close');$('#recorder-close').title=recorder?'Ocultar controles':'Cerrar';$('#recorder-close').setAttribute('aria-label',recorder?'Ocultar controles':'Cerrar');$('#screen').innerHTML = icon('monitor'); $('#recorder-grip').innerHTML = icon('grip');
@@ -151,6 +154,6 @@ document.addEventListener('keydown', event => {
 api.onStop(stop); api.onStart(start);
 api.onPause(()=>$('#record-options').click());installFeedback(api);
 api.onAnnotations(value => { const changed = ['tool','color','size','textFont','textSize','bold','selected'].some(key=>value[key]!==annotations[key]); annotations = value; if (changed && recorder) renderTools(); });
-function syncPreferences(value){applyState(value);const stamp=JSON.stringify(value.settings);if(stamp!==preferenceStamp&&!busy&&!recorder){preferenceStamp=stamp;settings={...value.settings};audioMode=settings.audioMode;microphoneId=settings.microphoneId;update();}}
+function syncPreferences(value){applyState(value);const fontsChanged=JSON.stringify(importedFonts)!==JSON.stringify(value.fonts||[]);importedFonts=value.fonts||[];if(fontsChanged)syncFonts(importedFonts).then(()=>{if(recorder)renderTools();});const stamp=JSON.stringify(value.settings);if(stamp!==preferenceStamp&&!busy&&!recorder){preferenceStamp=stamp;settings={...value.settings};audioMode=settings.audioMode;microphoneId=settings.microphoneId;update();}}
 api.onState(syncPreferences);
 api.state().then(value => {syncPreferences(value);note('Pulsa Grabar para empezar');}).catch(error => note(error.message, true));

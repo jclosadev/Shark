@@ -1,6 +1,8 @@
-# Shark · 0.4
+# Shark · 0.5
 
-Esta versión incorpora un menú compacto con cinco iconos rellenos, animación de despliegue, una ventana completa de Configuración con diez apartados y búsqueda global o dentro del apartado, atajos editables, sonidos discretos, contador junto a la aleta cuando ocultas la barra y tamaños de contenido y almacenamiento.
+Portapapeles estrena una barra lateral con logo grande, búsqueda y seis categorías. Las tarjetas muestran contenido, tipo, fecha, tamaño y acciones de borrar, fijar y visualizar. El menú de la aleta deja margen para todos los círculos y muestra etiquetas animadas al pasar el ratón, también cuando se abre hacia la izquierda.
+
+El reproductor de Shark incorpora progreso, saltos de diez segundos, volumen, velocidad y pantalla completa. Configuración → Apariencia añade Nord, One Dark, GitHub Dark y Dracula, además de los temas de Shark. Desde el mismo apartado puedes importar fuentes TTF, OTF, WOFF o WOFF2: Shark guarda una copia local y las ofrece en las herramientas de texto del grabador. No las instala en Windows. Se pueden retirar cuando no hay una grabación activa.
 
 ## Desarrollo sin recompilar
 
@@ -42,13 +44,13 @@ La clave se cifra con la protección de Windows mediante Electron safeStorage. N
 
 Los ajustes se pueden abrir de nuevo desde los paneles o desde la bandeja. El inicio con Windows se aplica a la aplicación empaquetada, con la ruta del ejecutable portable, al guardar esa preferencia. Si mueves el ejecutable, vuelve a guardar la configuración de arranque.
 
-## Aleta y copias
+## Aleta y Portapapeles
 
-En reposo solo se ve la aleta, sobre una superficie transparente de 80 × 84 píxeles. Arrástrala para moverla. Un clic despliega **cuatro iconos blancos en arco**: grabador, copias, grabaciones y fijados. El despliegue se refleja si está junto al borde derecho. Cada icono responde al hover.
+En reposo solo se ve la aleta, sobre una superficie transparente de 80 × 84 píxeles. Arrástrala para moverla. Un clic despliega **cinco iconos blancos en arco**: grabador, Portapapeles, grabaciones, fijados y configuración. El despliegue se refleja si está junto al borde derecho. Cada icono responde al hover y muestra su nombre.
 
 **Grabar abre la barra al pie de la pantalla; no inicia la captura.** El botón Grabar de esa barra empieza la grabación cuando estés preparado.
 
-Las copias se clasifican en **Links, Fotos, Vídeos, Texto y Archivos**. Los enlaces HTTP/HTTPS completos se separan del texto. Los vídeos importados están en Copias; las capturas de Shark están en Grabaciones.
+La barra lateral contiene **Todo, Texto, Enlaces, Fotos, Vídeos y Archivos**. Los enlaces HTTP/HTTPS completos se separan del texto. Los vídeos importados están en Portapapeles y muestran previsualización silenciosa al pasar el ratón; las capturas de Shark están en Grabaciones.
 
 Un clic copia el contenido. Mantén y arrastra para llevarlo a otra aplicación compatible. El ojo abre la vista previa. La papelera elimina de la lista inmediatamente, con ocho segundos para **Deshacer**. Pasado ese plazo se borra el medio propio de Shark; los originales importados nunca se borran. Los archivos importados deben seguir disponibles en su ubicación original.
 
@@ -77,7 +79,7 @@ Los trazos se componen dentro del vídeo, con coordenadas normalizadas para cons
 
 ## Grabaciones y transcripción
 
-Al terminar se abre una vista con miniaturas de grabaciones, reproductor y transcripción al lado. Puedes copiar o exportar el vídeo, copiar o guardar la transcripción, y arrastrar cualquiera de los dos. La reproducción se mantiene mientras cambia el progreso de transcripción.
+Al terminar se abre una vista con miniaturas de grabaciones, reproductor y transcripción al lado. Puedes copiar o exportar el vídeo, copiar o guardar la transcripción, y arrastrar cualquiera de los dos. La reproducción se mantiene mientras cambia el progreso de transcripción. Enfoca el reproductor y usa Espacio para reproducir o pausar, las flechas para avanzar o retroceder cinco segundos y F para pantalla completa. Esc sale de pantalla completa.
 
 Si has configurado una clave y activado la transcripción automática, **se envía el audio a Groq al terminar**. El vídeo permanece local. Shark guarda el audio en fragmentos WebM independientes de aproximadamente dos minutos, usa `whisper-large-v3-turbo` y concatena las respuestas. Consulta los límites de tu cuenta en [Groq Speech to Text](https://console.groq.com/docs/speech-to-text).
 
@@ -90,7 +92,7 @@ Sin clave se puede grabar igualmente y transcribir más tarde desde la vista de 
 | Mostrar aleta / plegar acciones | Ctrl + Shift + Espacio |
 | Abrir controles de grabación | Ctrl + Shift + 9 |
 | Terminar grabación | Ctrl + Shift + 0 |
-| Buscar en copias | Ctrl + K |
+| Buscar en Portapapeles | Ctrl + K |
 | Volver al ratón desde el lienzo | Esc |
 
 Los atajos ocupados pueden no registrarse; la bandeja ofrece los mismos accesos. «Salir de Shark» guarda la grabación activa antes de salir.

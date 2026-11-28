@@ -1,15 +1,1 @@
-<!doctype html>
-<html lang="es"><head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' shark: data:; media-src 'self' shark: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <meta name="color-scheme" content="dark"><title>Shark</title>
-  <link rel="stylesheet" href="styles.css"><script type="module" src="app.js"></script>
-</head><body class="panel-body">
-  <div class="panel-shell">
-    <header class="panel-header drag-region"><div id="panel-mark"></div><span class="panel-title">shark</span><span class="panel-caption" id="panel-caption">Portapapeles</span><button id="settings-nav" class="icon-button" title="Ajustes" aria-label="Ajustes"></button><button id="hide" class="icon-button" title="Cerrar panel · Esc" aria-label="Cerrar panel"></button></header>
-    <nav id="navigation" class="panel-tabs" aria-label="Biblioteca"></nav>
-    <main id="main"></main>
-    <footer class="panel-footer"><button id="capture-toggle" title="Pausar captura"></button><span id="storage-status"></span><button id="add-files" class="icon-button" title="Añadir archivos" aria-label="Añadir archivos"></button></footer>
-  </div>
-  <div id="overlay-root"></div><div id="toast" class="toast" role="status" aria-live="polite"></div>
-</body></html>
+<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' shark: data:; media-src 'self' shark: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="color-scheme" content="dark"><title>Shark · Portapapeles</title><link rel="stylesheet" href="styles.css"><script type="module" src="app.js"></script></head><body class="panel-body"><div class="panel-shell clipboard-shell"><aside class="clipboard-sidebar"><div class="clipboard-brand drag-region"><div id="panel-mark"></div><span>shark</span></div><label class="clipboard-search">Buscar<input id="search" type="search" placeholder="Buscar…" aria-label="Buscar en Portapapeles" autocomplete="off"></label><nav id="navigation" class="clipboard-categories" aria-label="Categorías del portapapeles"></nav><div class="clipboard-side-actions"><button data-page="pinned" id="pinned-page"></button><button data-page="recordings" id="recordings-page"></button><button id="settings-nav" aria-label="Configuración"></button></div></aside><div class="clipboard-workspace"><header class="clipboard-header drag-region"><div><h1 id="panel-caption">Portapapeles</h1><span id="list-count"></span></div><button id="add-files" class="icon-button" title="Añadir archivos" aria-label="Añadir archivos"></button><button id="hide" class="icon-button" title="Cerrar panel · Esc" aria-label="Cerrar panel"></button></header><main id="main"></main><footer class="panel-footer"><button id="capture-toggle" title="Pausar captura"></button><span id="storage-status"></span></footer></div></div><div id="overlay-root"></div><div id="toast" class="toast" role="status" aria-live="polite"></div></body></html>

@@ -1,4 +1,10 @@
 const paths = {
+  fullscreen:'<path d="M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5"/>',
+  fullscreenExit:'<path d="M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3"/>',
+  volume:'<path d="M3 9h4l5-5v16l-5-5H3V9ZM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/>',
+  muted:'<path d="M3 9h4l5-5v16l-5-5H3V9ZM16 9l6 6M16 15l6-6"/>',
+  backward:'<path d="m10 8-7 4 7 4V8ZM20 8l-7 4 7 4V8Z"/>',
+  forward:'<path d="m4 8 7 4-7 4V8ZM14 8l7 4-7 4V8Z"/>',
   select: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 12h8M12 8v8"/>',
   bold: '<path d="M7 4h6a4 4 0 0 1 0 8H7V4ZM7 12h7a4 4 0 0 1 0 8H7v-8Z"/>',
   pointer: '<path d="m5 3 14 10-7 1-3 7L5 3Z"/>',
@@ -45,6 +51,9 @@ const paths = {
 };
 export const icon = (name, cls = '') => `<svg class="icon ${cls}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.file}</svg>`;
 const solidPaths={
+  file:'<path fill-rule="evenodd" d="M5 1h9l6 6v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2Zm9 1v6h6l-6-6ZM7 12v2h10v-2H7Zm0 5v2h7v-2H7Z"/>',
+  image:'<path fill-rule="evenodd" d="M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm3 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm-3 14h16l-5-8-4 6-3-3-4 5Z"/>',
+  link:'<path d="M14 3a6 6 0 0 1 8 8l-5 5a6 6 0 0 1-8 0l2-2a3 3 0 0 0 4 0l5-5a3 3 0 0 0-4-4l-2 2-2-2 2-2ZM10 21a6 6 0 0 1-8-8l5-5a6 6 0 0 1 8 0l-2 2a3 3 0 0 0-4 0l-5 5a3 3 0 0 0 4 4l2-2 2 2-2 2Z"/>',
   video:'<rect x="2" y="5" width="14" height="14" rx="3"/><path d="m17 9 5-3v12l-5-3z"/>',
   clipboard:'<path fill-rule="evenodd" d="M8 3a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2h2a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h2Zm2 0v3h4V3h-4Z"/>',
   play:'<path d="M6 3a1 1 0 0 1 1.5-.86l15 9a1 1 0 0 1 0 1.72l-15 9A1 1 0 0 1 6 21V3Z"/>',

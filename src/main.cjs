@@ -8,7 +8,9 @@ const { pathToFileURL } = require('node:url');
 const { randomUUID } = require('node:crypto');
 const { spawn } = require('node:child_process');
 const { Library, fingerprint } = require('./library.cjs');
-const { AnnotationBoard } = require('./annotations.cjs');
+const { AnnotationBoard,registerFonts } = require('./annotations.cjs');
+const { FontLibrary } = require('./fonts.cjs');
+const {THEMES}=require('./themes.cjs');
 const { preferences, isCredentialText } = require('./preferences.cjs');
 const { KeyVault, GroqTranscriber } = require('./groq.cjs');
 const { ShortcutManager } = require('./shortcuts.cjs');
@@ -27,6 +29,7 @@ let library, mainWindow, launcherWindow, overlayWindow, recorderWindow, tray, qu
 let launcherExpanded = false, launcherLeft = false;
 let setupWindow, settingsWindow, recordingsWindow, vault, groq, shortcutManager, updateService, preparedAudioMode = 'none';
 let controlsHidden = false;
+let fontLibrary;
 let shortcutCaptureActive=false;
 const transcriptionJobs = new Map();
 let quitAfterRecording = false;
@@ -47,7 +50,7 @@ function broadcast() {
   for (const win of windows) if (!win.isDestroyed()) win.webContents.send('state-changed', value);
   return value;
 }
-function snapshot() { return { ...library.snapshot(), hasGroqKey: Boolean(vault?.key), effectiveAppearance: library.settings.appearance === 'system' ? nativeTheme.shouldUseDarkColors ? 'dark' : 'light' : library.settings.appearance, shortcuts, recording: Boolean(recording), recordingInfo: recording ? { startedAt: recording.startedAt, pausedAt: recording.pausedAt, pausedDuration: recording.pausedDuration, stage: recording.stage, bytes: recording.bytes, hidden: controlsHidden } : null, updates: updateService?.state || {}, updateRepository: library.settings.updateRepository || updateSource.repository, development: !app.isPackaged, version: app.getVersion() }; }
+function snapshot() { return { ...library.snapshot(), fonts:fontLibrary?.snapshot()||[],themes:THEMES,hasGroqKey: Boolean(vault?.key), effectiveAppearance: library.settings.appearance === 'system' ? nativeTheme.shouldUseDarkColors ? 'dark' : 'light' : library.settings.appearance, shortcuts, recording: Boolean(recording), recordingInfo: recording ? { startedAt: recording.startedAt, pausedAt: recording.pausedAt, pausedDuration: recording.pausedDuration, stage: recording.stage, bytes: recording.bytes, hidden: controlsHidden } : null, updates: updateService?.state || {}, updateRepository: library.settings.updateRepository || updateSource.repository, development: !app.isPackaged, version: app.getVersion() }; }
 function cue(name) {
   const settings=library.settings;if(smoke||!settings.soundEffects||recording&&!settings.soundsWhileRecording)return false;
   if(name==='click'&&!settings.navigationSounds||name!=='click'&&!settings.recordingSounds)return false;
@@ -130,7 +133,7 @@ async function mediaResponse(request, item) {
 }
 
 async function createMain() {
-  mainWindow = new BrowserWindow({ width: 384, height: 510, minWidth: 340, minHeight: 350, maxWidth: 500,
+  mainWindow = new BrowserWindow({ width: 660, height: 650, minWidth: 560, minHeight: 430, maxWidth: 940,
     title: 'Shark', frame: false, show: false, backgroundColor: '#0c0c0d',
     alwaysOnTop: true, skipTaskbar: true,
     icon: path.join(root, 'assets', 'icon.png'),
@@ -154,9 +157,9 @@ function expandLauncher(expanded) {
   let bounds = launcherWindow.getBounds();
   if (expanded) {
     const area = screen.getDisplayMatching(bounds).workArea;
-    launcherLeft = bounds.x + 176 > area.x + area.width;
-    bounds = clampBounds(bounds.x - (launcherLeft ? 96 : 0), bounds.y - 84, 176, 236);
-  } else bounds = clampBounds(bounds.x + (launcherLeft ? 96 : 0), bounds.y + 84, recording?168:80, 84);
+    launcherLeft = bounds.x + 316 > area.x + area.width;
+    bounds = clampBounds(bounds.x - (launcherLeft ? 236 : 0), bounds.y - 100, 316, 284);
+  } else bounds = clampBounds(bounds.x + (launcherLeft ? 236 : 0), bounds.y + 100, recording?168:80, 84);
   launcherExpanded = expanded;
   launcherWindow.setBounds(bounds);
   launcherWindow.webContents.send('launcher-changed', { expanded, left: launcherLeft });
@@ -341,6 +344,8 @@ function registerIPC() {
   register('open-recordings', (_event, id) => openRecordings(typeof id === 'string' ? id : undefined));
   register('open-setup', () => openSetup());
   register('open-settings',()=>openSettings());
+  register('import-fonts',async(event)=>{if(event.sender!==settingsWindow?.webContents)throw new Error('Operación exclusiva de configuración.');const result=await dialog.showOpenDialog(settingsWindow,{title:'Importar fuentes a Shark',properties:['openFile','multiSelections'],filters:[{name:'Fuentes',extensions:['ttf','otf','woff','woff2']}]});if(!result.canceled){await fontLibrary.importFiles(result.filePaths);registerFonts(fontLibrary.snapshot());return broadcast();}});
+  register('remove-font',async(event,id)=>{if(event.sender!==settingsWindow?.webContents)throw new Error('Operación exclusiva de configuración.');if(recording)throw new Error('Termina la grabación antes de retirar una fuente.');await fontLibrary.remove(id);registerFonts(fontLibrary.snapshot());return broadcast();});
   register('shortcut-capture',(event,active)=>{if(event.sender!==settingsWindow?.webContents)throw new Error('Operación exclusiva de configuración.');if(active){shortcutCaptureActive=true;if(!smoke)globalShortcut.unregisterAll();}else finishShortcutCapture();});
   register('feedback',(_event,name)=>{if(['click','start','stop','pause','resume','saved'].includes(name))return cue(name);return false;});
   register('hide-recording',()=>hideRecording());
@@ -374,7 +379,7 @@ function registerIPC() {
     if (!position || !Number.isFinite(position.x) || !Number.isFinite(position.y)) return;
     const bounds = launcherWindow.getBounds();
     launcherWindow.setBounds(clampBounds(position.x, position.y, bounds.width, bounds.height));
-    if (persist) { const current = launcherWindow.getBounds(); library.settings.launcherPosition = { x: current.x + (launcherExpanded && launcherLeft ? 96 : 0), y: current.y + (launcherExpanded ? 84 : 0) }; await library.save(); }
+    if (persist) { const current = launcherWindow.getBounds(); library.settings.launcherPosition = { x: current.x + (launcherExpanded && launcherLeft ? 236 : 0), y: current.y + (launcherExpanded ? 100 : 0) }; await library.save(); }
   });
   register('launcher-action', async (_event, action) => {
     if (!['record', 'clipboard', 'recordings', 'pinned', 'settings'].includes(action)) throw new Error('Acción no válida.');
@@ -540,6 +545,7 @@ else {
   app.whenReady().then(async () => {
     library = new Library(app.getPath('userData'));
     await library.load();
+    fontLibrary=new FontLibrary(app.getPath('userData'));await fontLibrary.load();registerFonts(fontLibrary.snapshot());
     vault = new KeyVault(app.getPath('userData'), safeStorage); await vault.load();
     groq = new GroqTranscriber({ key: () => vault.key });
     for (const item of library.items) if (['pending', 'transcribing'].includes(item.transcriptionStatus)) item.transcriptionStatus = 'interrupted';
@@ -547,8 +553,9 @@ else {
     protocol.handle('shark', request => {
       const url = new URL(request.url);
       if (url.hostname === 'app') {
-        const allowed = new Set(['index.html', 'launcher.html', 'overlay.html', 'recorder.html', 'setup.html', 'settings.html','settings.js','recordings.html', 'setup.js', 'recordings.js', 'locale.js', 'experience.js','styles.css', 'app.js', 'launcher.js', 'overlay.js', 'drawing.js', 'recorder.js', 'icons.js']);
+        const allowed = new Set(['index.html', 'launcher.html', 'overlay.html', 'recorder.html', 'setup.html', 'settings.html','settings.js','recordings.html', 'setup.js', 'recordings.js', 'locale.js', 'fonts.js','player.js','experience.js','styles.css', 'app.js', 'launcher.js', 'overlay.js', 'drawing.js', 'recorder.js', 'icons.js']);
         const file = url.pathname.slice(1);
+        if(file.startsWith('user-fonts/')){const font=fontLibrary.get(file.slice('user-fonts/'.length));return font?net.fetch(pathToFileURL(font.path).href):new Response('Not found',{status:404});}
         if (file === 'fonts/Manrope.ttf') return net.fetch(pathToFileURL(path.join(root, 'assets', 'fonts', 'Manrope.ttf')).href);
         if (!allowed.has(file)) return new Response('Not found', { status: 404 });
         return net.fetch(pathToFileURL(path.join(__dirname, 'renderer', file)).href);
@@ -559,10 +566,12 @@ else {
       }
       return new Response('Not found', { status: 404 });
     });
-    session.defaultSession.setPermissionCheckHandler((webContents, permission) =>
-      (webContents === recorderWindow?.webContents && ['media', 'display-capture'].includes(permission)) || ([setupWindow?.webContents,settingsWindow?.webContents].includes(webContents) && permission === 'media'));
-    session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) =>
-      callback((webContents === recorderWindow?.webContents && ['media', 'display-capture'].includes(permission)) || ([setupWindow?.webContents,settingsWindow?.webContents].includes(webContents) && permission === 'media')));
+    const allowPermission=(webContents,permission)=>Boolean(webContents)&&(
+      (webContents===recorderWindow?.webContents&&['media','display-capture'].includes(permission))||
+      ([setupWindow?.webContents,settingsWindow?.webContents].includes(webContents)&&permission==='media')||
+      ([mainWindow?.webContents,recordingsWindow?.webContents].includes(webContents)&&permission==='fullscreen'));
+    session.defaultSession.setPermissionCheckHandler(allowPermission);
+    session.defaultSession.setPermissionRequestHandler((webContents,permission,callback)=>callback(allowPermission(webContents,permission)));
     session.defaultSession.setDisplayMediaRequestHandler(async (request, callback) => {
       try {
         if (request.frame !== recorderWindow?.webContents.mainFrame) return callback({});
@@ -596,7 +605,7 @@ else {
     if (!library.settings.setupComplete) await openSetup();
     if(process.env.SHARK_DEV_MODE==='1'&&!smoke&&!app.isPackaged){const stopWatch=require('./dev-reload.cjs').watchRenderer(path.join(__dirname,'renderer'),()=>Boolean(recording),()=>{for(const win of windows)if(!win.isDestroyed())win.webContents.reloadIgnoringCache();});app.on('will-quit',stopWatch);}
     if(!smoke&&app.isPackaged&&library.settings.autoCheckUpdates)setTimeout(()=>updateService.check().catch(()=>{}),6000);
-    if (smoke) await require('../scripts/smoke.cjs')({ app, mainWindow, launcherWindow, library, openRecorder, showPanel, openSetup,openSettings,getSettings:()=>settingsWindow, getSetup: () => setupWindow, getRecordings: () => recordingsWindow, getRecorder: () => recorderWindow, getOverlay: () => overlayWindow, board, broadcast, root });
+    if (smoke) await require('../scripts/smoke.cjs')({ app, mainWindow, launcherWindow, library,fontLibrary, openRecorder, showPanel, openSetup,openSettings,getSettings:()=>settingsWindow, getSetup: () => setupWindow, getRecordings: () => recordingsWindow, getRecorder: () => recorderWindow, getOverlay: () => overlayWindow, board, broadcast, root });
     else pollTimer = setInterval(() => { if (library.settings.setupComplete) pollClipboard(); library.purgeDeleted().catch(console.error); }, 900);
   }).catch(error => { console.error(error); quitting = true; app.exit(1); });
 }

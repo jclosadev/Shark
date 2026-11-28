@@ -12,14 +12,15 @@ const sections=[
  ['firstRun','Asistente inicial','Vuelve a configurar idiomas, audio y Groq.','action','setup']
  ]},
  {id:'appearance',title:'Apariencia',symbol:'brush',description:'Un espacio pequeño, a tu manera.',fields:[
- ['appearance','Tema','Oscuro, claro o el aspecto de Windows.','select',options(['dark','Oscuro'],['light','Claro'],['system','Según Windows'])],
+ ['appearance','Tema','Paletas inspiradas en temas de editores. Se aplican a toda la aplicación.','select',state.themes.map(theme=>[theme.id,theme.name])],
  ['accent','Color de acento','El color de botones, foco y selección.','select',options(['sand','Arena'],['blue','Azul'],['white','Blanco'])],
  ['uiScale','Escala de interfaz','Tamaño de los paneles y sus controles.','select',options([.9,'90 %'],[1,'100 %'],[1.1,'110 %'],[1.2,'120 %'])],
  ['animations','Animaciones','Despliegue de la aleta y transiciones.','bool'],
- ['launcherOpacity','Opacidad de la aleta','Mantén el escritorio visible detrás.','range',[.4,1,.05]]
+ ['launcherOpacity','Opacidad de la aleta','Mantén el escritorio visible detrás.','range',[.4,1,.05]],
+ ['customFonts','Fuentes de texto','Las fuentes importadas solo se usan dentro de Shark.','fonts']
  ]},
  {id:'shortcuts',title:'Atajos',symbol:'keyboard',description:'Pulsa un atajo y escribe tu combinación. Supr lo desactiva.',fields:[
- ...[['library','Mostrar la aleta'],['recorder','Abrir grabador'],['stop','Terminar grabación'],['controls','Mostrar u ocultar controles'],['pause','Pausar o reanudar'],['clipboard','Abrir Copias'],['recordings','Abrir Grabaciones'],['settings','Abrir Configuración']].map(([key,label])=>[key,label,'Atajo global, también fuera de Shark.','shortcut']),
+ ...[['library','Mostrar la aleta'],['recorder','Abrir grabador'],['stop','Terminar grabación'],['controls','Mostrar u ocultar controles'],['pause','Pausar o reanudar'],['clipboard','Abrir Portapapeles'],['recordings','Abrir Grabaciones'],['settings','Abrir Configuración']].map(([key,label])=>[key,label,'Atajo global, también fuera de Shark.','shortcut']),
  ['resetShortcuts','Restablecer atajos','Recupera las combinaciones originales.','action','reset-shortcuts']
  ]},
  {id:'recording',title:'Grabación',symbol:'video',description:'Calidad, controles y resultado de la captura.',fields:[
@@ -76,6 +77,7 @@ const normalize=value=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLo
 const matches=(entry,field)=>!query||normalize([entry.title,...field.slice(0,3),t(entry.title),...field.slice(1,3).map(t)].join(' ')).includes(normalize(query));
 function bytes(value){return value<1024?`${value} B`:value<1048576?`${(value/1024).toFixed(1)} KB`:`${(value/1048576).toFixed(1)} MB`;}
 function control(field){const[key,label,,type,data]=field,value=state.settings[key];
+ if(type==='fonts')return `<div class="font-library"><button data-action="import-fonts" class="small-button">${icon('plus')}Importar fuentes</button><span>TTF · OTF · WOFF · WOFF2</span>${state.fonts.length?state.fonts.map(font=>`<div class="font-library-row"><span>${esc(font.name)}</span><button class="icon-button danger" data-font-remove="${font.id}" aria-label="Eliminar fuente ${esc(font.name)}">${icon('trash')}</button></div>`).join(''):'<p>No hay fuentes importadas.</p>'}</div>`;
  if(type==='bool')return `<button class="switch" data-setting="${key}" role="switch" aria-label="${esc(label)}" aria-checked="${Boolean(value)}"></button>`;
  if(type==='select')return `<select class="settings-control" data-field="${key}" aria-label="${esc(label)}">${data.map(([v,l])=>`<option value="${esc(v)}" ${value===v?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
  if(type==='range')return `<div class="settings-range"><input data-field="${key}" type="range" min="${data[0]}" max="${data[1]}" step="${data[2]}" value="${value}" aria-label="${esc(label)}"><output>${Math.round(value*100)} %</output></div>`;
@@ -95,7 +97,7 @@ function render(){
  $('#settings-eyebrow').textContent=query?`“${query}”`:'Preferencias';$('#scope-all').setAttribute('aria-pressed',scope==='all');$('#scope-section').setAttribute('aria-pressed',scope==='section');
  $('#settings-nav-list').innerHTML=sections.map(entry=>{const count=entry.fields.filter(field=>matches(entry,field)).length;return `<button class="settings-nav-item ${entry.id===section?'active':''}" data-section="${entry.id}" ${query&&!count?'hidden':''}>${filledIcon(entry.symbol)}<span>${entry.title}</span>${query?`<small>${count}</small>`:''}</button>`;}).join('');
  const selected=query&&scope==='all'?sections:sections.filter(s=>s.id===section);let count=0;
- $('#settings-content').innerHTML=selected.map(entry=>{const fields=entry.fields.filter(field=>matches(entry,field));count+=fields.length;if(!fields.length)return '';return `<section class="settings-section-block" data-settings-section="${entry.id}">${query&&scope==='all'?`<h2>${filledIcon(entry.symbol)}${entry.title}</h2>`:`<p class="settings-description">${entry.description}</p>`}<div class="settings-card">${fields.map(field=>`<div class="settings-field ${['textarea','credential','updates'].includes(field[3])?'wide-control':''}" data-field-row="${field[0]}"><div class="settings-field-copy"><label>${field[1]}</label><p>${field[2]}</p></div>${control(field)}</div>`).join('')}</div></section>`;}).join('')||'<div class="settings-no-results">No hay opciones que coincidan con la búsqueda.</div>';
+ $('#settings-content').innerHTML=selected.map(entry=>{const fields=entry.fields.filter(field=>matches(entry,field));count+=fields.length;if(!fields.length)return '';return `<section class="settings-section-block" data-settings-section="${entry.id}">${query&&scope==='all'?`<h2>${filledIcon(entry.symbol)}${entry.title}</h2>`:`<p class="settings-description">${entry.description}</p>`}<div class="settings-card">${fields.map(field=>`<div class="settings-field ${['textarea','credential','updates','fonts'].includes(field[3])?'wide-control':''}" data-field-row="${field[0]}"><div class="settings-field-copy"><label>${field[1]}</label><p>${field[2]}</p></div>${control(field)}</div>`).join('')}</div></section>`;}).join('')||'<div class="settings-no-results">No hay opciones que coincidan con la búsqueda.</div>';
  $('#settings-version').textContent=`Shark ${state.version} · ${state.development?'Desarrollo':'Windows'}`;
  if(focused){const el=document.querySelector(`[data-field="${focused}"]`);if(el){el.focus();try{el.setSelectionRange(selection,selection);}catch{}}}
 }
@@ -104,6 +106,7 @@ async function save(value){status('Guardando…');saveQueue=saveQueue.catch(()=>
 document.addEventListener('input',event=>{if(event.target.id==='settings-search'){query=event.target.value;render();}if(event.target.type==='range')event.target.nextElementSibling.textContent=Math.round(event.target.value*100)+' %';});
 document.addEventListener('change',event=>{const key=event.target.dataset.field;if(!key)return;const value=['range'].includes(event.target.type)||['frameRate','videoBitrate','audioBitrate','maxHistory','previewLines','uiScale'].includes(key)?Number(event.target.value):event.target.value;save({[key]:value});});
 document.addEventListener('click',async event=>{const button=event.target.closest('button');if(!button)return;
+ if(button.dataset.fontRemove){try{await api.removeFont(button.dataset.fontRemove);status('Fuente eliminada');}catch(error){status(error.message,true);}return;}
  if(button.dataset.section){section=button.dataset.section;if(query)scope='section';capturing=null;render();if(section==='storage'&&!storage){storage=await api.storageInfo();render();}return;}
  if(button.dataset.setting){save({[button.dataset.setting]:!state.settings[button.dataset.setting]});return;}
  if(button.dataset.shortcut){await api.shortcutCapture(true);capturing=button.dataset.shortcut;render();return;}
@@ -112,6 +115,7 @@ document.addEventListener('click',async event=>{const button=event.target.closes
  const action=button.dataset.action;if(!action)return;
  try{
   if(action==='setup')await api.openSetup();
+  if(action==='import-fonts')await api.importFonts();
   if(action==='detect-devices'){const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});stream.getTracks().forEach(track=>track.stop());devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId!=='default');render();}
   if(action==='test-sound')await api.feedback('saved');
   if(action==='open-data')await api.openDataFolder();

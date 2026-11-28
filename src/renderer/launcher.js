@@ -5,7 +5,7 @@ const api = window.shark, button = document.querySelector('#fin-button');
 const actions = document.querySelector('#launcher-actions');
 button.innerHTML = fin + '<span class="live-dot" hidden></span>';
 const clock=document.createElement('button');clock.id='launcher-clock';clock.className='launcher-clock';clock.hidden=true;clock.title='Mostrar controles de grabación';clock.setAttribute('aria-label','Mostrar controles de grabación');document.querySelector('#launcher').append(clock);clock.addEventListener('click',()=>api.openRecorder());
-actions.innerHTML = [['record', 'video', 'Grabar'], ['clipboard', 'clipboard', 'Copias'], ['recordings', 'play', 'Vídeos'], ['pinned', 'pin', 'Fijados'],['settings','settings','Configuración']].map(([id, symbol, name]) => `<button class="launcher-action ${id === 'record' ? 'record-action' : ''}" data-action="${id}" title="${name}" aria-label="${name}">${filledIcon(symbol)}<span>${name}</span></button>`).join('');
+actions.innerHTML = [['record', 'video', 'Grabar'], ['clipboard', 'clipboard', 'Portapapeles'], ['recordings', 'play', 'Grabaciones'], ['pinned', 'pin', 'Fijados'],['settings','settings','Configuración']].map(([id, symbol, name]) => `<button class="launcher-action ${id === 'record' ? 'record-action' : ''}" data-action="${id}" aria-label="${name}" aria-describedby="tip-${id}">${filledIcon(symbol)}<span id="tip-${id}" class="launcher-tooltip" role="tooltip">${name}</span></button>`).join('');
 function expanded(value) {
   document.querySelector('#launcher').classList.toggle('expanded', value.expanded);
   document.querySelector('#launcher').classList.toggle('opens-left', value.left);

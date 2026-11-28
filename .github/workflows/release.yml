@@ -30,4 +30,10 @@ jobs:
         run: |
           $assets = Get-ChildItem ./release -File | Where-Object { $_.Extension -in '.exe', '.blockmap' -or $_.Name -eq 'latest.yml' } | ForEach-Object { $_.FullName }
           if (-not (Test-Path ./release/latest.yml)) { throw 'Missing update feed' }
-          gh release create $env:GITHUB_REF_NAME @assets --generate-notes --latest --title "Shark $env:GITHUB_REF_NAME"
+          $version = (Get-Content package.json | ConvertFrom-Json).version
+          $notes = "docs/releases/$version.md"
+          if (Test-Path $notes) {
+            gh release create $env:GITHUB_REF_NAME @assets --notes-file $notes --latest --title "Shark $env:GITHUB_REF_NAME"
+          } else {
+            gh release create $env:GITHUB_REF_NAME @assets --generate-notes --latest --title "Shark $env:GITHUB_REF_NAME"
+          }
