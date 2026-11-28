@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark"><title>Shark · Grabación</title><link rel="stylesheet" href="styles.css"><script type="module" src="recorder.js"></script></head>
+<body class="recorder-body"><main class="recorder-stage">
+  <div id="recorder-popup" class="recorder-popup" hidden></div>
+  <div id="recorder-note" class="recorder-note" role="status" aria-live="polite">Pantalla completa · Tu voz · WebM</div>
+  <div class="recorder-toolbar"><button id="recorder-close" class="recorder-close" title="Cerrar" aria-label="Cerrar grabador"></button><div class="recorder-pill">
+    <span id="recorder-grip" class="recorder-grip" title="Arrastra para mover"></span>
+    <button id="screen" class="recorder-tool" title="Elegir pantalla" aria-label="Elegir pantalla" aria-expanded="false"></button>
+    <button id="microphone" class="recorder-tool" title="Micrófono" aria-label="Micrófono" aria-pressed="true"></button>
+    <span class="toolbar-divider"></span><span id="timer" class="timer" hidden></span>
+    <button id="record-options" class="record-options" title="Opciones" aria-label="Opciones"></button>
+    <button id="record-start" class="record-start"></button>
+  </div></div>
+  <div id="annotation-tools" class="annotation-tools" role="toolbar" aria-label="Herramientas de anotación" hidden></div>
+  <div id="text-tools" class="annotation-tools text-tools" role="toolbar" aria-label="Tipografía" hidden></div>
+</main><video id="capture-source" muted hidden></video><canvas id="record-canvas" hidden></canvas></body></html>

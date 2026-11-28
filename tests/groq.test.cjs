@@ -1,0 +1,13 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs/promises');const os=require('node:os');const path=require('node:path');const {KeyVault,GroqTranscriber}=require('../src/groq.cjs');
+test('Groq envía audio, modelo e idioma y concatena fragmentos sin exponer la clave',async t=>{
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'shark-groq-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));const files=[path.join(root,'a.webm'),path.join(root,'b.webm')];for(const file of files)await fs.writeFile(file,'audio-only');let calls=0;const progress=[];
+  const service=new GroqTranscriber({key:()=> 'test-key',request:async(url,options)=>{assert.equal(url,'https://api.groq.com/openai/v1/audio/transcriptions');assert.equal(options.headers.Authorization,'Bearer test-key');assert.equal(options.body.get('model'),'whisper-large-v3-turbo');assert.equal(options.body.get('language'),'es');assert.equal(await options.body.get('file').text(),'audio-only');return new Response(JSON.stringify({text:++calls===1?'Primera parte.':'Segunda parte.'}),{status:200});}});
+  assert.equal(await service.transcribe(files,'es',(text,done,total)=>progress.push([done,total])),'Primera parte.\n\nSegunda parte.');assert.deepEqual(progress,[[1,2],[2,2]]);
+});
+test('errores de autenticación y límite no devuelven respuestas que puedan contener secretos',async t=>{
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'shark-groq-error-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));const file=path.join(root,'audio.webm');await fs.writeFile(file,'audio');
+  const service=new GroqTranscriber({key:()=> 'private-key',request:async()=>new Response('private-key',{status:401})});await assert.rejects(service.transcribe([file],'auto'),e=>e.message.includes('API key')&&!e.message.includes('private-key'));
+});
+test('la clave solo se escribe cifrada y no se guarda si el cifrado no está disponible',async t=>{
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'shark-vault-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));const storage={isAsyncEncryptionAvailable:async()=>true,encryptStringAsync:async value=>Buffer.from(value).map(b=>b^42),decryptStringAsync:async data=>({result:Buffer.from(data).map(b=>b^42).toString()})};const vault=new KeyVault(root,storage);const secret='fake-groq-key-for-testing-only';await vault.set(secret);assert.equal((await fs.readFile(vault.file)).includes(Buffer.from(secret)),false);const next=new KeyVault(root,storage);await next.load();assert.equal(next.key,secret);storage.isAsyncEncryptionAvailable=async()=>false;await assert.rejects(vault.set(secret));await vault.set('');await assert.rejects(fs.access(vault.file),{code:'ENOENT'});
+});

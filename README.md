@@ -1,0 +1,133 @@
+# Shark · 0.4
+
+Esta versión incorpora un menú compacto con cinco iconos rellenos, animación de despliegue, una ventana completa de Configuración con diez apartados y búsqueda global o dentro del apartado, atajos editables, sonidos discretos, contador junto a la aleta cuando ocultas la barra y tamaños de contenido y almacenamiento.
+
+## Desarrollo sin recompilar
+
+```powershell
+npm run dev
+```
+
+Guardar cambios en la interfaz la recarga automáticamente. Los cambios en los módulos del proceso principal reinician Shark. Si hay una grabación activa, la recarga o el reinicio esperan a que termine. No necesitas generar un `.exe` para probar cada cambio.
+
+## Actualizaciones de la aplicación
+
+La edición **Shark Setup** se instala para el usuario de Windows y usa `electron-updater` contra las Releases de [jclosadev/Shark](https://github.com/jclosadev/Shark). Desde Configuración → Actualizaciones se puede buscar, descargar e instalar una nueva versión; se puede activar la búsqueda al iniciar y la descarga automática. El reinicio para instalar es manual y espera a que terminen grabaciones y transcripciones.
+
+El portable sigue disponible, con actualización manual. Para actualizar desde la propia app, instala la edición Setup. La actualización conserva la carpeta de datos y preferencias.
+
+Para distribuir una versión nueva, actualiza la versión del proyecto, confirma el código y sube una etiqueta `vX.Y.Z`. GitHub Actions ejecuta las comprobaciones, construye los paquetes y publica el instalador, el portable, `latest.yml` y los mapas diferenciales. Las compilaciones de distribución siguen siendo necesarias una vez por versión; las realiza GitHub, no el usuario final.
+
+## Configuración y controles
+
+La opción Configuración de la aleta abre General, Apariencia, Atajos, Grabación, Audio, Transcripciones, Sonidos, Portapapeles, Almacenamiento y Actualizaciones. Busca un nombre o una descripción y elige Todo o En este apartado. Los cambios se guardan automáticamente.
+
+Los atajos globales se pueden capturar, desactivar con Supr o restablecer. Shark rechaza duplicados y recupera las combinaciones anteriores si otra aplicación impide registrar una nueva. Los sonidos tienen interruptor, volumen y categorías; se silencian durante la captura por defecto para evitar que entren en el audio del ordenador.
+
+El botón de cerrar de la barra, mientras se graba, **oculta los controles sin detener la captura**. La aleta muestra un contador; púlsalo para recuperar la barra. También se puede usar el atajo configurable de mostrar/ocultar controles. El contador respeta la pausa. Al ocultar se vuelve al modo ratón para poder interactuar con otras aplicaciones.
+
+Cada copia muestra su tamaño; las grabaciones muestran el tamaño del vídeo y el espacio total que incluye audio y miniatura. Configuración → Almacenamiento calcula el espacio real de medios e historial.
+
+Una aleta flotante para copiar, grabar y explicar cambios en pantalla. Aplicación para Windows con historial local, anotaciones editables y transcripción con Groq.
+
+## Primer arranque
+
+El asistente pide:
+
+1. **Idioma de interfaz** (español o inglés), **idioma de voz** y **aspecto** (oscuro, claro o según Windows).
+2. **API key de Groq**, opcional, con instrucciones y enlace a [GroqCloud · API Keys](https://console.groq.com/keys). Puedes comprobarla antes de guardar o añadirla más adelante.
+3. **Modo de audio**, **micrófono** e **inicio con Windows**. «Detectar micrófonos» solicita acceso para identificar los dispositivos y detiene la prueba al terminar.
+
+La clave se cifra con la protección de Windows mediante Electron safeStorage. Nunca se devuelve a las ventanas después de guardarla. La captura del portapapeles se pausa mientras el asistente está visible y omite claves de Groq reconocibles. No puede detectar todos los secretos o texto sensible.
+
+Los ajustes se pueden abrir de nuevo desde los paneles o desde la bandeja. El inicio con Windows se aplica a la aplicación empaquetada, con la ruta del ejecutable portable, al guardar esa preferencia. Si mueves el ejecutable, vuelve a guardar la configuración de arranque.
+
+## Aleta y copias
+
+En reposo solo se ve la aleta, sobre una superficie transparente de 80 × 84 píxeles. Arrástrala para moverla. Un clic despliega **cuatro iconos blancos en arco**: grabador, copias, grabaciones y fijados. El despliegue se refleja si está junto al borde derecho. Cada icono responde al hover.
+
+**Grabar abre la barra al pie de la pantalla; no inicia la captura.** El botón Grabar de esa barra empieza la grabación cuando estés preparado.
+
+Las copias se clasifican en **Links, Fotos, Vídeos, Texto y Archivos**. Los enlaces HTTP/HTTPS completos se separan del texto. Los vídeos importados están en Copias; las capturas de Shark están en Grabaciones.
+
+Un clic copia el contenido. Mantén y arrastra para llevarlo a otra aplicación compatible. El ojo abre la vista previa. La papelera elimina de la lista inmediatamente, con ocho segundos para **Deshacer**. Pasado ese plazo se borra el medio propio de Shark; los originales importados nunca se borran. Los archivos importados deben seguir disponibles en su ubicación original.
+
+El historial guarda hasta 250 copias sin fijar, además de los fijados y grabaciones. Vaciar las copias conserva estos últimos. El portapapeles se muestrea cada 900 ms; cambios extremadamente rápidos pueden no capturarse.
+
+## Grabar y editar anotaciones
+
+Elige un monitor y uno de cuatro modos:
+
+| Modo | Audio incluido |
+| --- | --- |
+| Sin audio | Ninguno |
+| Mi micrófono | El dispositivo seleccionado |
+| Solo ordenador | Sonido del sistema mediante loopback de Windows |
+| Micrófono y ordenador | Ambos, mezclados en una pista |
+
+Los controles permiten pausar y terminar. Si el sistema no proporciona el audio solicitado, Shark muestra un error en lugar de cambiar el modo silenciosamente.
+
+Las herramientas son ratón, **selección y movimiento**, lápiz, flecha, línea, rectángulo, círculo, triángulo, texto y borrador. **Shift** al arrastrar un rectángulo produce un cuadrado. Hay cinco colores y grosores de 1 a 16.
+
+Para mover algo ya colocado, elige Seleccionar y mover, pulsa dentro de la figura o sobre el trazo y arrástralo. El texto también se mueve. La selección admite cambiar color y grosor; en texto, también fuente, tamaño y negrita. Las fuentes disponibles son Manrope, Arial, Georgia, Verdana, Consolas, Times New Roman y Segoe UI, con tamaños habituales de 8 a 144. Manrope está incluida; las demás usan las fuentes de Windows.
+
+Para crear texto, pulsa en el lienzo, escribe y confirma con **Enter**. **Esc** vuelve al ratón, **Ctrl + Z** deshace y **Supr** elimina la selección mientras el lienzo está enfocado. Limpiar se puede deshacer.
+
+Los trazos se componen dentro del vídeo, con coordenadas normalizadas para conservar la posición con distintas escalas DPI. Los marcos de selección y controles se excluyen de la captura mediante Windows. WebM a resolución disponible, 30/60 fps solicitados y objetivo de 12 Mbps; el resultado depende del equipo. La selección de una zona de pantalla sigue pendiente.
+
+## Grabaciones y transcripción
+
+Al terminar se abre una vista con miniaturas de grabaciones, reproductor y transcripción al lado. Puedes copiar o exportar el vídeo, copiar o guardar la transcripción, y arrastrar cualquiera de los dos. La reproducción se mantiene mientras cambia el progreso de transcripción.
+
+Si has configurado una clave y activado la transcripción automática, **se envía el audio a Groq al terminar**. El vídeo permanece local. Shark guarda el audio en fragmentos WebM independientes de aproximadamente dos minutos, usa `whisper-large-v3-turbo` y concatena las respuestas. Consulta los límites de tu cuenta en [Groq Speech to Text](https://console.groq.com/docs/speech-to-text).
+
+Sin clave se puede grabar igualmente y transcribir más tarde desde la vista de la grabación. Las grabaciones sin audio no se envían. Los errores y límites del proveedor permiten reintentar; una transcripción interrumpida al salir se indica al volver a abrir. Las grabaciones anteriores a esta versión no conservan el audio separado necesario para este flujo de transcripción.
+
+## Atajos
+
+| Acción | Atajo |
+| --- | --- |
+| Mostrar aleta / plegar acciones | Ctrl + Shift + Espacio |
+| Abrir controles de grabación | Ctrl + Shift + 9 |
+| Terminar grabación | Ctrl + Shift + 0 |
+| Buscar en copias | Ctrl + K |
+| Volver al ratón desde el lienzo | Esc |
+
+Los atajos ocupados pueden no registrarse; la bandeja ofrece los mismos accesos. «Salir de Shark» guarda la grabación activa antes de salir.
+
+## Ejecutar y empaquetar
+
+Windows 10/11 y Node.js 22 o posterior:
+
+```powershell
+npm install
+npm start
+```
+
+```powershell
+npm run dist
+```
+
+Se generan `release/Shark-Setup-0.4.0-x64.exe` y `release/Shark-Portable-0.4.0-x64.exe`, sin firma digital. El icono se regenera con `npm run icon`.
+
+Los datos de desarrollo están en `.local/data/`. El portable usa la carpeta de usuario de Electron, normalmente `%APPDATA%/Shark`. El historial, vídeos, audio y transcripciones se guardan sin cifrar; la API key se almacena en un archivo cifrado aparte. No hay sincronización ni cuenta de Shark.
+
+## Verificación
+
+```powershell
+npm run check
+npm test
+npm run smoke
+```
+
+Las pruebas de lógica cubren persistencia, eliminación recuperable, protección de originales, validación y movimiento de anotaciones, estilos de texto, preferencias, cifrado y contrato HTTP de Groq con respuestas simuladas.
+
+La prueba de escritorio usa datos aislados y no lee el portapapeles real. Comprueba el asistente, cifrado real de Windows con una clave ficticia, español/inglés, temas, menú radial, clasificación, copia, mover figuras y texto, tipografía, miniaturas, previsualización y dibujos en el vídeo decodificado. Prueba las cuatro rutas de audio con fuentes sintéticas e inaudibles. Genera capturas e informe en `shots/`.
+
+Quedan para validación manual el micrófono físico, loopback del equipo, inicio automático con Windows, arrastre a otras aplicaciones y una petición real a Groq con una clave del usuario. La prueba no usa credenciales reales ni envía audio a Groq.
+
+Los flujos de comprobación y publicación están configurados para el repositorio `jclosadev/Shark`.
+
+## Licencias
+
+Código y marca vectorial: [MIT](LICENSE). Manrope: [SIL Open Font License](assets/fonts/OFL.txt).
