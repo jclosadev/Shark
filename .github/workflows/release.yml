@@ -27,4 +27,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
-        run: gh release create $env:GITHUB_REF_NAME ./release/*.exe ./release/*.blockmap ./release/latest.yml --generate-notes --latest --title "Shark $env:GITHUB_REF_NAME"
+        run: |
+          $assets = Get-ChildItem ./release -File | Where-Object { $_.Extension -in '.exe', '.blockmap' -or $_.Name -eq 'latest.yml' } | ForEach-Object { $_.FullName }
+          if (-not (Test-Path ./release/latest.yml)) { throw 'Missing update feed' }
+          gh release create $env:GITHUB_REF_NAME @assets --generate-notes --latest --title "Shark $env:GITHUB_REF_NAME"

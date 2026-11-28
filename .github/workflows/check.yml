@@ -1,7 +1,11 @@
 name: Check Shark
 on:
   push:
+    branches: [main]
   pull_request:
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   checks:
     runs-on: windows-latest
