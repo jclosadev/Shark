@@ -1,0 +1,1 @@
+`with-audio.webm` es un vídeo sintético de 32 × 24 píxeles, con colores planos y una onda sinusoidal. Se generó con Canvas, MediaRecorder y Web Audio para probar la eliminación del audio sin recodificar el vídeo. No contiene grabaciones de personas, micrófono ni escritorio.

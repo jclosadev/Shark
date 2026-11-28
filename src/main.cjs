@@ -10,6 +10,8 @@ const { spawn } = require('node:child_process');
 const { Library, fingerprint } = require('./library.cjs');
 const { AnnotationBoard,registerFonts } = require('./annotations.cjs');
 const { FontLibrary } = require('./fonts.cjs');
+const {ShareService}=require('./share.cjs');
+const {videoDimensions}=require('./video-quality.cjs');
 const {THEMES}=require('./themes.cjs');
 const { preferences, isCredentialText } = require('./preferences.cjs');
 const { KeyVault, GroqTranscriber } = require('./groq.cjs');
@@ -29,15 +31,15 @@ let library, mainWindow, launcherWindow, overlayWindow, recorderWindow, tray, qu
 let launcherExpanded = false, launcherLeft = false;
 let setupWindow, settingsWindow, recordingsWindow, vault, groq, shortcutManager, updateService, preparedAudioMode = 'none';
 let controlsHidden = false;
-let fontLibrary;
+let fontLibrary,shareService,screenshotSession;
 let shortcutCaptureActive=false;
 const transcriptionJobs = new Map();
 let quitAfterRecording = false;
 let lastClipboardHash = '', selectedSource = null, recording = null, shortcuts = {};
 const windows = new Set();
 let devStatusQueue=Promise.resolve();
-const recordOps = new Set(['sources', 'select-source', 'recording-prepare', 'recording-start', 'recording-chunk', 'recording-audio', 'recording-finish', 'recording-cancel', 'close-recorder']);
-const mainOps = new Set(['copy', 'pin', 'remove', 'undo-delete', 'clear', 'import-files', 'drop-files', 'export-item', 'reveal', 'settings', 'transcribe', 'copy-transcript', 'export-transcript']);
+const recordOps = new Set(['recording-settings','sources','video-dimensions','screenshot-start','screenshot-finish','screenshot-cancel', 'select-source', 'recording-prepare', 'recording-start', 'recording-chunk', 'recording-audio', 'recording-finish', 'recording-cancel', 'close-recorder']);
+const mainOps = new Set(['prepare-share','copy', 'pin', 'remove', 'undo-delete', 'clear', 'import-files', 'drop-files', 'export-item', 'reveal', 'settings', 'transcribe', 'copy-transcript', 'export-transcript']);
 
 function checkedItem(id) {
   const item = typeof id === 'string' && library.get(id);
@@ -46,11 +48,11 @@ function checkedItem(id) {
 }
 function broadcast() {
   const value = snapshot();
-  if(process.env.SHARK_DEV_MODE==='1'&&!app.isPackaged){const file=path.join(root,'.local','dev-status.json'),data=JSON.stringify({pid:process.pid,recording:Boolean(recording)});devStatusQueue=devStatusQueue.catch(()=>{}).then(async()=>{await fs.writeFile(file+'.tmp',data);await fs.rename(file+'.tmp',file);});}
+  if(process.env.SHARK_DEV_MODE==='1'&&!app.isPackaged){const file=path.join(root,'.local','dev-status.json'),data=JSON.stringify({pid:process.pid,recording:Boolean(recording||screenshotSession)});devStatusQueue=devStatusQueue.catch(()=>{}).then(async()=>{await fs.writeFile(file+'.tmp',data);await fs.rename(file+'.tmp',file);});}
   for (const win of windows) if (!win.isDestroyed()) win.webContents.send('state-changed', value);
   return value;
 }
-function snapshot() { return { ...library.snapshot(), fonts:fontLibrary?.snapshot()||[],themes:THEMES,hasGroqKey: Boolean(vault?.key), effectiveAppearance: library.settings.appearance === 'system' ? nativeTheme.shouldUseDarkColors ? 'dark' : 'light' : library.settings.appearance, shortcuts, recording: Boolean(recording), recordingInfo: recording ? { startedAt: recording.startedAt, pausedAt: recording.pausedAt, pausedDuration: recording.pausedDuration, stage: recording.stage, bytes: recording.bytes, hidden: controlsHidden } : null, updates: updateService?.state || {}, updateRepository: library.settings.updateRepository || updateSource.repository, development: !app.isPackaged, version: app.getVersion() }; }
+function snapshot() { return { ...library.snapshot(),capturingScreenshot:Boolean(screenshotSession), fonts:fontLibrary?.snapshot()||[],themes:THEMES,hasGroqKey: Boolean(vault?.key), effectiveAppearance: library.settings.appearance === 'system' ? nativeTheme.shouldUseDarkColors ? 'dark' : 'light' : library.settings.appearance, shortcuts, recording: Boolean(recording), recordingInfo: recording ? { startedAt: recording.startedAt, pausedAt: recording.pausedAt, pausedDuration: recording.pausedDuration, stage: recording.stage, bytes: recording.bytes, hidden: controlsHidden } : null, updates: updateService?.state || {}, updateRepository: library.settings.updateRepository || updateSource.repository, development: !app.isPackaged, version: app.getVersion() }; }
 function cue(name) {
   const settings=library.settings;if(smoke||!settings.soundEffects||recording&&!settings.soundsWhileRecording)return false;
   if(name==='click'&&!settings.navigationSounds||name!=='click'&&!settings.recordingSounds)return false;
@@ -96,7 +98,7 @@ async function transcribeRecording(id) {
     }, controller.signal, {model:library.settings.groqModel,prompt:library.settings.transcriptionPrompt});
     if (library.get(id)) { item.transcript = text; item.transcriptionStatus = 'done'; }
   } catch (error) { if (library.get(id)) { item.transcriptionStatus = 'error'; item.transcriptionError = error.message; } }
-  finally { transcriptionJobs.delete(id); await library.save(); broadcast(); }
+  finally { transcriptionJobs.delete(id); await library.save(); broadcast();if(library.get(id))shareService.prepare(id).catch(console.error); }
 }
 function protect(win) {
   windows.add(win);
@@ -226,8 +228,8 @@ async function openRecorder(autoStart = false) {
     const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } });
     selectedSource = (sources.find(source => source.display_id === String(display.id)) || sources[0])?.id;
   }
-  recorderWindow = new BrowserWindow({ width: 790, height: 260, x: Math.round(area.x + (area.width - 790) / 2),
-    y: Math.round(area.y + area.height - 280), title: 'Shark · Grabación', frame: false,
+  recorderWindow = new BrowserWindow({ width: 790, height: 370, x: Math.round(area.x + (area.width - 790) / 2),
+    y: Math.round(area.y + area.height - 390), title: 'Shark · Grabación', frame: false,
     transparent: true, hasShadow: false, resizable: false, alwaysOnTop: true, skipTaskbar: true,
     show: false, webPreferences });
   protect(recorderWindow);
@@ -236,7 +238,7 @@ async function openRecorder(autoStart = false) {
   recorderWindow.on('close', event => {
     if (recording && !quitting) { event.preventDefault(); hideRecording(); }
   });
-  recorderWindow.on('closed', () => { recorderWindow = null; selectedSource = null; closeOverlay(); });
+  recorderWindow.on('closed', () => { recorderWindow = null; selectedSource = null;screenshotSession=null; closeOverlay(); });
   await recorderWindow.loadURL('shark://app/recorder.html');
   recorderWindow.show();
 }
@@ -345,7 +347,7 @@ function registerIPC() {
   register('open-setup', () => openSetup());
   register('open-settings',()=>openSettings());
   register('import-fonts',async(event)=>{if(event.sender!==settingsWindow?.webContents)throw new Error('Operación exclusiva de configuración.');const result=await dialog.showOpenDialog(settingsWindow,{title:'Importar fuentes a Shark',properties:['openFile','multiSelections'],filters:[{name:'Fuentes',extensions:['ttf','otf','woff','woff2']}]});if(!result.canceled){await fontLibrary.importFiles(result.filePaths);registerFonts(fontLibrary.snapshot());return broadcast();}});
-  register('remove-font',async(event,id)=>{if(event.sender!==settingsWindow?.webContents)throw new Error('Operación exclusiva de configuración.');if(recording)throw new Error('Termina la grabación antes de retirar una fuente.');await fontLibrary.remove(id);registerFonts(fontLibrary.snapshot());return broadcast();});
+  register('remove-font',async(event,id)=>{if(event.sender!==settingsWindow?.webContents)throw new Error('Operación exclusiva de configuración.');if(recording||screenshotSession)throw new Error('Termina la captura antes de retirar una fuente.');await fontLibrary.remove(id);registerFonts(fontLibrary.snapshot());return broadcast();});
   register('shortcut-capture',(event,active)=>{if(event.sender!==settingsWindow?.webContents)throw new Error('Operación exclusiva de configuración.');if(active){shortcutCaptureActive=true;if(!smoke)globalShortcut.unregisterAll();}else finishShortcutCapture();});
   register('feedback',(_event,name)=>{if(['click','start','stop','pause','resume','saved'].includes(name))return cue(name);return false;});
   register('hide-recording',()=>hideRecording());
@@ -388,14 +390,14 @@ function registerIPC() {
     else await showPanel(action);
   });
   register('annotation-state', () => board.state);
-  register('annotation-configure', (_event, value) => { if (!recording) return board.state; board.configure(value); return sendAnnotations(); });
-  register('annotation-draft', (event, value) => { if (event.sender !== overlayWindow?.webContents || !recording) return; board.draft(value); sendAnnotations(); });
-  register('annotation-commit', (event, value) => { if (event.sender !== overlayWindow?.webContents || !recording) return; board.commit(value); return sendAnnotations(); });
+  register('annotation-configure', (_event, value) => { if (!(recording||screenshotSession)) return board.state; board.configure(value); return sendAnnotations(); });
+  register('annotation-draft', (event, value) => { if (event.sender !== overlayWindow?.webContents || !(recording||screenshotSession)) return; board.draft(value); sendAnnotations(); });
+  register('annotation-commit', (event, value) => { if (event.sender !== overlayWindow?.webContents || !(recording||screenshotSession)) return; board.commit(value); return sendAnnotations(); });
   register('annotation-undo', () => { board.undo(); return sendAnnotations(); });
   register('annotation-clear', () => { board.clear(); return sendAnnotations(); });
   register('annotation-erase', (event, index) => { if (event.sender !== overlayWindow?.webContents) return; board.erase(index); return sendAnnotations(); });
   register('annotation-select', (_event, index) => { board.select(index); return sendAnnotations(); });
-  register('annotation-move', (event, value) => { if (event.sender !== overlayWindow?.webContents || !recording) return; board.move(value); return sendAnnotations(); });
+  register('annotation-move', (event, value) => { if (event.sender !== overlayWindow?.webContents || !(recording||screenshotSession)) return; board.move(value); return sendAnnotations(); });
   register('close-recorder', () => { if (!recording) recorderWindow?.close(); });
   register('settings', async (_event, value) => {
     if (!value || typeof value !== 'object') throw new Error('Ajustes no válidos.');
@@ -441,6 +443,7 @@ function registerIPC() {
   });
   register('drop-files', (_event, paths) => importPaths(paths));
   register('reveal', (_event, id) => { const item = checkedItem(id); if (item.path) shell.showItemInFolder(item.path); });
+  register('prepare-share',async(_event,id)=>{await shareService.prepare(id);return broadcast();});
   register('export-item', async (_event, id) => {
     const item = checkedItem(id);
     const defaultPath = item.kind === 'text' ? 'nota.txt' : path.basename(item.path);
@@ -455,6 +458,11 @@ function registerIPC() {
     if (![mainWindow.webContents, recordingsWindow?.webContents].includes(event.sender) || event.senderFrame !== event.sender.mainFrame) return;
     const item = library.get(id);
     if (!item?.path) return;
+    if(item.source==='Grabación'){
+      const files=shareService.files(id);if(!files.length)return;
+      const icon=nativeImage.createFromPath(item.posterPath||path.join(root,'assets','icon.png')).resize({width:96});
+      event.sender.startDrag({file:files[0],files,icon});return;
+    }
     fs.access(item.path).then(() => {
       let icon = item.kind === 'image' ? nativeImage.createFromPath(item.path).resize({ width: 96 }) : nativeImage.createFromPath(path.join(root, 'assets', 'icon.png')).resize({ width: 48 });
       if (icon.isEmpty()) icon = tray.getImage?.() || nativeImage.createEmpty();
@@ -467,14 +475,32 @@ function registerIPC() {
     return sources.map((source, i) => ({ id: source.id, name: `Pantalla ${i + 1}`, selected: source.id === selectedSource }));
   });
   register('select-source', async (_event, id) => {
-    if (recording) throw new Error('Detén la grabación antes de cambiar de pantalla.');
+    if (recording||screenshotSession) throw new Error('Termina la captura antes de cambiar de pantalla.');
     const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } });
     if (!sources.some(s => s.id === id)) throw new Error('Esta pantalla ya no está disponible.');
     selectedSource = id;
   });
-  register('recording-prepare', (_event, mode) => { if (!['none', 'microphone', 'system', 'both'].includes(mode) || recording) throw new Error('Modo de audio no válido.'); preparedAudioMode = mode; });
+  register('recording-prepare', (_event, mode) => { if (!['none', 'microphone', 'system', 'both'].includes(mode) || recording||screenshotSession) throw new Error('Termina la captura activa antes de empezar otra.'); preparedAudioMode = mode; });
+  register('recording-settings',(_event,value)=>{if(recording||screenshotSession)throw new Error('Termina la captura antes de cambiar su calidad.');const allowed=new Set(['frameRate','videoResolution','videoBitrate','audioMode','microphoneId']);return savePreferences(Object.fromEntries(Object.entries(value||{}).filter(([key])=>allowed.has(key))));});
+  register('video-dimensions',(_event,width,height,resolution)=>{if(!['native','720','1080','1440','2160'].includes(resolution)||width>32768||height>32768)throw new Error('Resolución no válida.');return videoDimensions(width,height,resolution);});
+  register('screenshot-start',async event=>{
+    if(recording||screenshotSession)throw new Error('Ya hay una captura activa.');
+    screenshotSession={id:randomUUID(),owner:event.sender.id};
+    try{await createOverlay();broadcast();return screenshotSession.id;}catch(error){screenshotSession=null;closeOverlay();throw error;}
+  });
+  register('screenshot-cancel',()=>{if(!screenshotSession)return;screenshotSession=null;closeOverlay();broadcast();});
+  register('screenshot-finish',async(event,id,data)=>{
+    if(!screenshotSession||screenshotSession.id!==id||screenshotSession.owner!==event.sender.id||!(data instanceof ArrayBuffer)||data.byteLength>100*1024*1024)throw new Error('Captura no válida.');
+    const bytes=Buffer.from(data);if(bytes.subarray(0,8).toString('hex')!=='89504e470d0a1a0a')throw new Error('Imagen no válida.');
+    const image=nativeImage.createFromBuffer(bytes);if(image.isEmpty())throw new Error('Imagen no válida.');
+    const file=path.join(library.media,id+'.png'),size=image.getSize();await fs.writeFile(file,bytes);
+    await library.add({id,kind:'image',owned:true,path:file,size:bytes.length,width:size.width,height:size.height,source:'Captura',name:'Captura · '+new Intl.DateTimeFormat('es',{dateStyle:'short',timeStyle:'short'}).format(new Date()),hash:fingerprint('screenshot',id)});
+    screenshotSession=null;closeOverlay();
+    let copied=false;try{const png=image.toPNG();await clipboard.write([new ClipboardItem({'image/png':new Blob([new Uint8Array(png)],{type:'image/png'})})]);lastClipboardHash=fingerprint('image',png);copied=true;}catch(error){console.warn('Screenshot clipboard:',error.message);}
+    broadcast();cue('saved');await showPanel('clipboard');return {id,copied};
+  });
   register('recording-start', async event => {
-    if (recording) throw new Error('Ya hay una grabación activa.');
+    if (recording||screenshotSession) throw new Error('Ya hay una captura activa.');
     const id = randomUUID();
     const file = path.join(library.media, id + '.webm.part');
     await fs.writeFile(file, Buffer.alloc(0));
@@ -508,12 +534,14 @@ function registerIPC() {
     if (metadata.poster instanceof ArrayBuffer && metadata.poster.byteLength <= 1024 * 1024) { posterPath = path.join(library.media, id + '-poster.jpg'); await fs.writeFile(posterPath, Buffer.from(metadata.poster)); }
     let storedSize=current.bytes;for(const file of [...audioPaths,...(posterPath?[posterPath]:[])])storedSize+=(await fs.stat(file)).size;
     await library.add({ id, kind: 'video', path: target, owned: true, size: current.bytes,storedSize,
+      width:Number.isInteger(metadata.width)&&metadata.width<=32768?metadata.width:undefined,height:Number.isInteger(metadata.height)&&metadata.height<=32768?metadata.height:undefined,frameRate:[24,30,60].includes(metadata.frameRate)?metadata.frameRate:undefined,videoBitrate:[4000000,8000000,12000000,20000000].includes(metadata.videoBitrate)?metadata.videoBitrate:undefined,
       audioPaths, posterPath, audioMode: current.audioMode, duration: Number.isFinite(metadata.duration) ? metadata.duration : 0, transcriptionStatus: audioPaths.length ? !vault.key ? 'key-required' : library.settings.autoTranscribe ? 'pending' : 'ready' : 'silent', transcript: '',
       hash: fingerprint('recording', id), source: 'Grabación', name: 'Grabación · ' + new Intl.DateTimeFormat('es', { dateStyle: 'short', timeStyle: 'short' }).format(new Date()) });
     recording = null;
     controlsHidden=false;resizeLauncher();cue('saved');
     closeOverlay();
     broadcast();
+    shareService.prepare(id).catch(console.error);
     if (audioPaths.length && vault.key && library.settings.autoTranscribe) transcribeRecording(id).catch(console.error);
     if (quitAfterRecording) { quitting = true; app.quit(); }
     return id;
@@ -545,6 +573,7 @@ else {
   app.whenReady().then(async () => {
     library = new Library(app.getPath('userData'));
     await library.load();
+    shareService=new ShareService(library,()=>{if(launcherWindow)broadcast();});
     fontLibrary=new FontLibrary(app.getPath('userData'));await fontLibrary.load();registerFonts(fontLibrary.snapshot());
     vault = new KeyVault(app.getPath('userData'), safeStorage); await vault.load();
     groq = new GroqTranscriber({ key: () => vault.key });
@@ -585,7 +614,7 @@ else {
     registerIPC();
     shortcutManager=new ShortcutManager(globalShortcut,{library:toggleMain,recorder:()=>openRecorder(false).catch(console.error),stop:()=>recorderWindow?.webContents.send('stop-recording'),controls:toggleRecordingControls,pause:()=>recorderWindow?.webContents.send('toggle-pause'),clipboard:()=>showPanel(),recordings:()=>openRecordings(),settings:()=>openSettings()},smoke);
     shortcuts=shortcutManager.install(library.settings.shortcuts,false);
-    updateService=new UpdateService({packaged:app.isPackaged,portable:Boolean(process.env.PORTABLE_EXECUTABLE_FILE),factory:options=>new(require('electron-updater').NsisUpdater)(options),changed:()=>{if(launcherWindow)broadcast();},version:app.getVersion(),busy:()=>Boolean(recording)||transcriptionJobs.size>0});
+    updateService=new UpdateService({packaged:app.isPackaged,portable:Boolean(process.env.PORTABLE_EXECUTABLE_FILE),factory:options=>new(require('electron-updater').NsisUpdater)(options),changed:()=>{if(launcherWindow)broadcast();},version:app.getVersion(),busy:()=>Boolean(recording)||Boolean(screenshotSession)||transcriptionJobs.size>0||shareService.jobs.size>0});
     updateService.configure(library.settings,updateSource.repository);
     if (!smoke) {
       tray = new Tray(nativeImage.createFromPath(path.join(root, 'assets', 'icon.png')).resize({ width: 20, height: 20 }));
@@ -603,9 +632,9 @@ else {
     await createMain();
     await createLauncher();
     if (!library.settings.setupComplete) await openSetup();
-    if(process.env.SHARK_DEV_MODE==='1'&&!smoke&&!app.isPackaged){const stopWatch=require('./dev-reload.cjs').watchRenderer(path.join(__dirname,'renderer'),()=>Boolean(recording),()=>{for(const win of windows)if(!win.isDestroyed())win.webContents.reloadIgnoringCache();});app.on('will-quit',stopWatch);}
+    if(process.env.SHARK_DEV_MODE==='1'&&!smoke&&!app.isPackaged){const stopWatch=require('./dev-reload.cjs').watchRenderer(path.join(__dirname,'renderer'),()=>Boolean(recording||screenshotSession),()=>{for(const win of windows)if(!win.isDestroyed())win.webContents.reloadIgnoringCache();});app.on('will-quit',stopWatch);}
     if(!smoke&&app.isPackaged&&library.settings.autoCheckUpdates)setTimeout(()=>updateService.check().catch(()=>{}),6000);
-    if (smoke) await require('../scripts/smoke.cjs')({ app, mainWindow, launcherWindow, library,fontLibrary, openRecorder, showPanel, openSetup,openSettings,getSettings:()=>settingsWindow, getSetup: () => setupWindow, getRecordings: () => recordingsWindow, getRecorder: () => recorderWindow, getOverlay: () => overlayWindow, board, broadcast, root });
+    if (smoke) await require('../scripts/smoke.cjs')({ app, mainWindow, launcherWindow, library,fontLibrary,shareService, openRecorder, showPanel, openSetup,openSettings,getSettings:()=>settingsWindow, getSetup: () => setupWindow, getRecordings: () => recordingsWindow, getRecorder: () => recorderWindow, getOverlay: () => overlayWindow, board, broadcast, root });
     else pollTimer = setInterval(() => { if (library.settings.setupComplete) pollClipboard(); library.purgeDeleted().catch(console.error); }, 900);
   }).catch(error => { console.error(error); quitting = true; app.exit(1); });
 }

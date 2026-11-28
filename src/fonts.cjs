@@ -1,3 +1,4 @@
+const {replaceFile}=require('./files.cjs');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const{randomUUID,createHash}=require('node:crypto');
@@ -6,7 +7,7 @@ const SIGNATURES=new Set(['00010000','74727565','74797031','4f54544f','774f4646'
 class FontLibrary{
  constructor(root){this.root=path.join(root,'fonts');this.manifest=path.join(this.root,'fonts.json');this.items=[];}
  async load(){await fs.mkdir(this.root,{recursive:true});try{const saved=JSON.parse(await fs.readFile(this.manifest,'utf8'));this.items=Array.isArray(saved)?saved.filter(item=>/^[a-f\d-]{36}$/.test(item.id)&&item.family==='SharkFont_'+item.id.replaceAll('-','')&&EXTENSIONS.has(item.extension)&&typeof item.name==='string'):[];}catch(e){if(e.code!=='ENOENT')throw new Error('No se ha podido leer la biblioteca de fuentes.');}}
- async save(){await fs.writeFile(this.manifest+'.tmp',JSON.stringify(this.items));await fs.rename(this.manifest+'.tmp',this.manifest);}
+ async save(){await fs.writeFile(this.manifest+'.tmp',JSON.stringify(this.items));await replaceFile(this.manifest+'.tmp',this.manifest);}
  get(id){const item=this.items.find(item=>item.id===id);return item?{...item,path:path.join(this.root,item.id+item.extension)}:null;}
  async importFiles(files){const added=[],before=[...this.items];if(!Array.isArray(files)||files.length>20)throw new Error('Importa un máximo de 20 fuentes a la vez.');
   try{

@@ -479,3 +479,27 @@ select { background: #252521; border: 1px solid #3c3c34; border-radius: 5px; pad
 .clipboard-categories{min-height:0;overflow:auto;}.clipboard-brand,.clipboard-search,.clipboard-side-actions{flex-shrink:0;}
 .launcher-action:hover,.launcher-action.record-action:hover{box-shadow:0 4px 12px #0005;}
 @media(max-height:560px){.clipboard-brand{height:68px;margin-bottom:10px;flex-direction:row;gap:7px;}.clipboard-brand #panel-mark .fin{width:44px;height:44px;}.clipboard-brand>span{font-size:20px;}.clipboard-search{margin-bottom:10px;}.clipboard-category{min-height:34px;}.clipboard-side-actions{padding-top:8px;}}
+/* Labels occupy a separate column, outside the fan's hit targets. */
+.launcher>.launcher-tooltip{position:absolute;left:184px;top:40px;width:max-content;max-width:122px;padding:8px 10px;border:1px solid #ffffff26;border-radius:8px;background:#252622f5;color:#f7f7f2;font-size:12px;font-weight:550;white-space:nowrap;pointer-events:none;opacity:0;transform:translate(5px,-50%);transition:opacity .16s ease,transform .2s cubic-bezier(.2,.8,.2,1);box-shadow:0 4px 10px #0005;}
+.launcher>.launcher-tooltip.visible{opacity:1;transform:translate(0,-50%);}
+.launcher.opens-left>.launcher-tooltip{left:auto;right:184px;transform:translate(-5px,-50%);}.launcher.opens-left>.launcher-tooltip.visible{transform:translate(0,-50%);}
+.launcher-action .filled-icon{width:25px;height:25px;}.launcher-action:hover,.launcher-action.record-action:hover{transform:scale(1.08);}
+.clipboard-sidebar{width:170px;}.clipboard-category{font-size:16px;min-height:43px;}.clipboard-category .filled-icon{width:21px;height:21px;}
+.clipboard-search.settings-search{height:38px;min-height:38px;flex-direction:row;gap:7px;padding:0 10px;border-radius:20px;margin:0 0 19px;}
+.clipboard-search.settings-search input{min-width:0;width:0;flex:1;height:100%;font-size:14px;padding:0;border:0;border-radius:0;background:none;}
+.clipboard-search #clipboard-search-icon{display:flex;}.clipboard-search .icon{width:15px;height:15px;}
+.clipboard-header h1{font-size:26px;}.clipboard-header #list-count{font-size:13px;}
+.clipboard-shell .clip-title{font-size:16px;}.clipboard-shell .clip-snippet{font-size:14px;}.clip-metadata,.clip-weight{font-size:12px;}
+.clipboard-side-actions button{font-size:13px;padding:9px 6px;}.clipboard-side-actions .filled-icon{width:18px;height:18px;}
+.clipboard-shell .panel-footer{justify-content:flex-end;height:34px;border-top:0;}.clipboard-shell #storage-status{font-size:11px;}
+.clipboard-shell .empty-state h1{font-size:23px;}.clipboard-shell .empty-state p{font-size:14px;}.clipboard-shell .empty-state kbd{display:none;}
+.settings-search input{font-size:13px;}.settings-nav-item{font-size:14px;height:42px;}.settings-nav-item .filled-icon{width:20px;height:20px;}
+.settings-field-copy label{font-size:14px;}.settings-field-copy p,.settings-description{font-size:12px;}.settings-control,.settings-device select,.shortcut-capture{font-size:13px;}.settings-back{font-size:14px;}
+.record-capture{display:flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 13px;border:1px solid var(--line);border-radius:24px;background:var(--surface);font-size:13px;font-weight:550;color:var(--ink);}.record-capture:hover{background:var(--hover);}.record-capture .icon{width:18px;height:18px;}
+.recorder-popup{width:345px;max-height:195px;padding:9px;}.recorder-popup-row{font-size:12px;min-height:32px;}.recorder-popup-row select{font-size:12px;max-width:210px;padding:4px;border:1px solid var(--line);border-radius:5px;background:var(--surface);}
+.recorder-note{font-size:11px;}.record-start{font-size:13px;height:36px;}.record-start .icon,.recorder-tool .icon{width:19px;height:19px;}.timer{font-size:12px;}
+.recording-share{margin-top:16px;}.recording-share>p{font-size:12px;color:var(--muted);line-height:1.65;}
+.share-drag-button{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:13px;width:100%;background:var(--surface);color:var(--ink);font-size:14px;font-weight:550;text-align:left;cursor:grab;}.share-drag-button:hover{background:var(--hover);border-color:var(--accent);}.share-drag-button:active{cursor:grabbing;}.share-drag-button>span{flex:1;}.share-drag-button small{display:block;font-size:11px;font-weight:400;color:var(--muted);margin-top:4px;}
+.recording-list-title{font-size:12px;}.recording-list-date{font-size:10px;}.recording-detail-heading h2{font-size:15px;}.transcript-text{font-size:14px;}.transcript-column h2{font-size:13px;}.recording-video-meta{font-size:10px;}
+.player-stage{aspect-ratio:16/9;}.recording-video-column{overflow-y:auto;min-height:0;padding-right:2px;}.recorder-popup{max-height:250px;border-radius:11px;}.text-tools select,.text-tools-label{font-size:12px;}
+@media(max-width:600px){.clipboard-sidebar{width:153px;}.clipboard-category{font-size:14px;}.clipboard-side-actions button{font-size:11px;}}

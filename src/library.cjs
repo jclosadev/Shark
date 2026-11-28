@@ -1,3 +1,4 @@
+const {replaceFile}=require('./files.cjs');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { randomUUID, createHash } = require('node:crypto');
@@ -17,7 +18,7 @@ class Library {
     this.items = [];
     this.deleted = [];
     this.settings = { captureClipboard: true, microphone: true, frameRate: 30, setupComplete: false, uiLanguage: 'es', voiceLanguage: 'es', appearance: 'dark', audioMode: 'microphone', microphoneId: '', autoTranscribe: true, startWithWindows: false,
-      animations: true, accent: 'sand', uiScale: 1, launcherOpacity: 1, launcherAlwaysOnTop: true, shortcuts: { ...DEFAULT_SHORTCUTS }, soundEffects: true, soundVolume: .25, navigationSounds: true, recordingSounds: true, soundsWhileRecording: false, videoBitrate: 12000000, audioBitrate: 128000, hideControlsOnStart: false, showPreviewAfterRecord: true, showSizes: true, maxHistory: 250, captureDuringRecording: true, previewLines: 2, echoCancellation: true, noiseSuppression: true, microphoneGain: 1, systemGain: 1, groqModel: 'whisper-large-v3-turbo', transcriptionPrompt: '', updateRepository: '', autoCheckUpdates: true, autoDownloadUpdates: false, allowPrerelease: false };
+      animations: true, accent: 'sand', uiScale: 1, launcherOpacity: 1, launcherAlwaysOnTop: true, shortcuts: { ...DEFAULT_SHORTCUTS }, soundEffects: true, soundVolume: .25, navigationSounds: true, recordingSounds: true, soundsWhileRecording: false, videoResolution: 'native', videoBitrate: 12000000, audioBitrate: 128000, hideControlsOnStart: false, showPreviewAfterRecord: true, showSizes: true, maxHistory: 250, captureDuringRecording: true, previewLines: 2, echoCancellation: true, noiseSuppression: true, microphoneGain: 1, systemGain: 1, groqModel: 'whisper-large-v3-turbo', transcriptionPrompt: '', updateRepository: '', autoCheckUpdates: true, autoDownloadUpdates: false, allowPrerelease: false };
     this.pending = Promise.resolve();
   }
   async load() {
@@ -36,7 +37,7 @@ class Library {
     const data = JSON.stringify({ version: 2, items: this.items, deleted: this.deleted, settings: this.settings });
     this.pending = this.pending.catch(() => {}).then(async () => {
       await fs.writeFile(this.file + '.tmp', data, 'utf8');
-      await fs.rename(this.file + '.tmp', this.file);
+      await replaceFile(this.file + '.tmp', this.file);
     });
     return this.pending;
   }
@@ -61,8 +62,8 @@ class Library {
     return item;
   }
   async removeOwnedMedia(item) {
-    const files = [...(item.owned && item.path ? [item.path] : []), ...(item.audioPaths || []), ...(item.posterPath ? [item.posterPath] : [])];
-    await Promise.all(files.filter(file => path.dirname(file) === this.media && !this.items.some(i => i.path === file || i.audioPaths?.includes(file) || i.posterPath === file)).map(file => fs.rm(file, { force: true }).catch(() => {})));
+    const files = [...(item.owned && item.path ? [item.path] : []), ...(item.audioPaths || []), ...[item.posterPath,item.shareVideoPath,item.shareTranscriptPath].filter(Boolean)];
+    await Promise.all(files.filter(file => path.dirname(file) === this.media && !this.items.some(i => i.path === file || i.audioPaths?.includes(file) || [i.posterPath,i.shareVideoPath,i.shareTranscriptPath].includes(file))).map(file => fs.rm(file, { force: true }).catch(() => {})));
   }
   async remove(id) {
     const item = this.get(id);
@@ -98,7 +99,8 @@ class Library {
   snapshot() {
     return {
       settings: { ...this.settings },
-      items: this.items.map(({ path: _path, hash: _hash, html: _html, audioPaths: _audioPaths, posterPath: _posterPath, ...item }) => ({
+      items: this.items.map(({ path: _path, hash: _hash, html: _html, audioPaths: _audioPaths, posterPath: _posterPath,shareVideoPath:_shareVideo,shareTranscriptPath:_shareText,shareTranscriptHash:_shareHash, ...item }) => ({
+        shareReady:item.shareState==='ready'&&Boolean(_shareVideo)&&(!(_audioPaths?.length||item.audioMode&&item.audioMode!=='none')||item.transcriptionStatus==='done'&&(!item.transcript?.trim()||Boolean(_shareText)&&_shareHash===createHash('sha256').update(item.transcript).digest('hex'))),hasSharedTranscript:Boolean(_shareText),
         ...item, url: item.kind === 'image' || item.kind === 'video' ? `shark://media/${item.id}` : undefined
         , posterURL: _posterPath ? `shark://media/${item.id}?poster=1` : undefined
       }))

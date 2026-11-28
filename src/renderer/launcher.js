@@ -5,8 +5,14 @@ const api = window.shark, button = document.querySelector('#fin-button');
 const actions = document.querySelector('#launcher-actions');
 button.innerHTML = fin + '<span class="live-dot" hidden></span>';
 const clock=document.createElement('button');clock.id='launcher-clock';clock.className='launcher-clock';clock.hidden=true;clock.title='Mostrar controles de grabación';clock.setAttribute('aria-label','Mostrar controles de grabación');document.querySelector('#launcher').append(clock);clock.addEventListener('click',()=>api.openRecorder());
-actions.innerHTML = [['record', 'video', 'Grabar'], ['clipboard', 'clipboard', 'Portapapeles'], ['recordings', 'play', 'Grabaciones'], ['pinned', 'pin', 'Fijados'],['settings','settings','Configuración']].map(([id, symbol, name]) => `<button class="launcher-action ${id === 'record' ? 'record-action' : ''}" data-action="${id}" aria-label="${name}" aria-describedby="tip-${id}">${filledIcon(symbol)}<span id="tip-${id}" class="launcher-tooltip" role="tooltip">${name}</span></button>`).join('');
+actions.innerHTML = [['record', 'video', 'Grabar'], ['clipboard', 'clipboard', 'Portapapeles'], ['recordings', 'play', 'Grabaciones'], ['pinned', 'pin', 'Fijados'],['settings','settings','Configuración']].map(([id, symbol, name]) => `<button class="launcher-action ${id === 'record' ? 'record-action' : ''}" data-action="${id}" aria-label="${name}" aria-describedby="launcher-tooltip">${filledIcon(symbol)}</button>`).join('');
+const tooltip=document.createElement('div');tooltip.id='launcher-tooltip';tooltip.className='launcher-tooltip';tooltip.setAttribute('role','tooltip');document.querySelector('#launcher').append(tooltip);
+let tipFrame;
+function showTip(action){cancelAnimationFrame(tipFrame);tooltip.classList.remove('visible');tooltip.textContent=action.getAttribute('aria-label');tooltip.style.top=(parseFloat(getComputedStyle(action).top)+22)+'px';tipFrame=requestAnimationFrame(()=>tooltip.classList.add('visible'));}
+function hideTip(){cancelAnimationFrame(tipFrame);tooltip.classList.remove('visible');}
+for(const action of actions.querySelectorAll('button')){action.addEventListener('pointerenter',()=>showTip(action));action.addEventListener('pointerleave',hideTip);action.addEventListener('focus',()=>showTip(action));action.addEventListener('blur',hideTip);}
 function expanded(value) {
+  hideTip();
   document.querySelector('#launcher').classList.toggle('expanded', value.expanded);
   document.querySelector('#launcher').classList.toggle('opens-left', value.left);
   button.setAttribute('aria-expanded', value.expanded);

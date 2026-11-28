@@ -27,11 +27,9 @@ function render() {
   $('#panel-caption').textContent = names[page];
   $('#navigation').innerHTML = [['all','clipboard','Todo'],['text','text','Texto'],['link','link','Enlaces'],['image','image','Fotos'],['video','video','Vídeos'],['file','file','Archivos']].map(([id,symbol,label])=>`<button data-category="${id}" class="clipboard-category ${filter===id?'active':''}" aria-pressed="${filter===id}">${filledIcon(symbol)}<span>${label}</span></button>`).join('');
   $('#pinned-page').innerHTML=filledIcon('pin')+'Fijados';$('#pinned-page').classList.toggle('active',page==='pinned');$('#recordings-page').innerHTML=filledIcon('play')+'Grabaciones';$('#settings-nav').innerHTML=filledIcon('settings')+'Configuración';
-  $('#capture-toggle').innerHTML = `<span class="status-dot ${state.settings.captureClipboard ? '' : 'paused'}"></span>${state.settings.captureClipboard ? 'Capturando' : 'En pausa'}`;
-  $('#capture-toggle').title = state.settings.captureClipboard ? 'Pausar captura del portapapeles' : 'Reanudar captura del portapapeles';
   $('#storage-status').textContent = state.settings.showSizes?bytes(state.items.reduce((total,item)=>total+(item.storedSize||item.size||0),0))+' · Local':'Solo en tu equipo';
   if (page === 'settings') { renderSettings(); return; }
-  $('#main').innerHTML = `<div id="items" class="clip-list"></div><div class="gesture-hint">Un clic copia <span>·</span> Mantén y arrastra para pegar</div>`;
+  $('#main').innerHTML = `<div id="items" class="clip-list"></div>`;
   renderItems();
   if (focused) { $('#search').focus(); $('#search').setSelectionRange(caret, caret); }
 }
@@ -49,7 +47,7 @@ function renderItems() {
   if (items.length) $('#items').innerHTML = items.map(itemHTML).join('');
   else {
     const filtered = Boolean(query || filter !== 'all');
-    const text = filtered ? ['Sin coincidencias', 'Prueba con otra búsqueda.'] : page === 'recordings' ? ['Tu próxima idea, en vídeo.', 'Pulsa Grabar desde la aleta.'] : page === 'pinned' ? ['Tus imprescindibles.', 'Fija una copia para tenerla aquí.'] : ['Copia. Ya está aquí.', 'Texto, imágenes y archivos, a mano.'];
+    const text = filtered ? ['Sin coincidencias', 'Prueba con otra búsqueda.'] : page === 'recordings' ? ['Tu próxima idea, en vídeo.', 'Pulsa Grabar desde la aleta.'] : page === 'pinned' ? ['Tus imprescindibles.', 'Fija una copia para tenerla aquí.'] : ['Tu Portapapeles aquí', 'Texto, imágenes y archivos, a mano.'];
     $('#items').innerHTML = `<div class="empty-state"><span class="empty-symbol">${icon(filtered ? 'search' : page === 'recordings' ? 'video' : page === 'pinned' ? 'pin' : 'clipboard')}</span><h1>${text[0]}</h1><p>${text[1]}</p>${!filtered && page === 'clipboard' ? '<kbd>Ctrl C</kbd>' : ''}</div>`;
   }
   $('#items').querySelectorAll('img').forEach(img => img.addEventListener('error', () => { img.parentElement.innerHTML = icon('image'); }, { once: true }));
@@ -115,7 +113,7 @@ document.addEventListener('dragstart', event => {
 });
 document.addEventListener('dragover', event => { if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; } });
 document.addEventListener('drop', event => { event.preventDefault(); if (event.dataTransfer.files.length) attempt(() => api.dropFiles([...event.dataTransfer.files]), 'Añadido'); });
-$('#panel-mark').innerHTML = fin; $('#hide').innerHTML = icon('close'); $('#add-files').innerHTML = icon('plus');
+$('#clipboard-search-icon').innerHTML=icon('search');$('#panel-mark').innerHTML = fin; $('#hide').innerHTML = icon('close'); $('#add-files').innerHTML = icon('plus');
 api.onState(value => { state = value; applyState(state); render(); });
 api.onNavigate(value => { if (!names[value]) return; page = value; query = '';filter='all';$('#search').value='';closePreview();render(); });
 attempt(async () => { state = await api.state(); applyState(state); render(); });

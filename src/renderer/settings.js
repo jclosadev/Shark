@@ -24,7 +24,8 @@ const sections=[
  ['resetShortcuts','Restablecer atajos','Recupera las combinaciones originales.','action','reset-shortcuts']
  ]},
  {id:'recording',title:'Grabación',symbol:'video',description:'Calidad, controles y resultado de la captura.',fields:[
- ['frameRate','Fotogramas por segundo','Más fotogramas requieren más recursos.','select',options([30,'30 fps'],[60,'60 fps'])],
+ ['frameRate','Fotogramas por segundo','Más fotogramas requieren más recursos.','select',options([24,'24 fps'],[30,'30 fps'],[60,'60 fps'])],
+ ['videoResolution','Resolución de vídeo','Reduce el tamaño sin ampliar la imagen original.','select',options(['native','Original'],['720','720p'],['1080','1080p'],['1440','1440p'],['2160','4K'])],
  ['videoBitrate','Calidad de vídeo','Objetivo de bitrate para el formato WebM.','select',options([4000000,'4 Mbps'],[8000000,'8 Mbps'],[12000000,'12 Mbps'],[20000000,'20 Mbps'])],
  ['hideControlsOnStart','Ocultar controles al empezar','La aleta mantiene el contador y permite recuperarlos.','bool'],
  ['showPreviewAfterRecord','Abrir la previsualización al terminar','Muestra el vídeo y su transcripción.','bool']

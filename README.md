@@ -1,6 +1,23 @@
-# Shark · 0.5
+# Shark · 0.6
 
-Portapapeles estrena una barra lateral con logo grande, búsqueda y seis categorías. Las tarjetas muestran contenido, tipo, fecha, tamaño y acciones de borrar, fijar y visualizar. El menú de la aleta deja margen para todos los círculos y muestra etiquetas animadas al pasar el ratón, también cuando se abre hacia la izquierda.
+Esta versión simplifica Portapapeles con el mismo buscador de Configuración, textos más grandes y menos indicaciones. La aleta muestra etiquetas en una columna separada de los botones. El grabador añade Captura con anotaciones y controles de resolución, calidad y FPS; el arrastre para IA entrega una copia sin audio y la transcripción en TXT.
+
+## Captura de pantalla con anotaciones
+
+Abre Grabar desde la aleta y pulsa **Captura**, junto a Grabar. Se activan las mismas herramientas de dibujo, selección, figuras y texto, con fuentes, tamaños y negrita. Puedes mover las anotaciones antes de pulsar **Capturar**. Shark guarda un PNG a resolución original en Portapapeles y lo copia. La X cancela sin guardar. Las capturas no graban audio ni se envían a Groq.
+
+## Calidad y FPS
+
+En Opciones de la barra puedes elegir resolución Original, 720p, 1080p, 1440p o 4K; calidad Ligera, Equilibrada, Alta o Máxima (4, 8, 12 o 20 Mbps), y 24, 30 o 60 FPS. Los ajustes se guardan y están también en Configuración → Grabación. Shark conserva la proporción y no amplía una pantalla menor que la resolución elegida. FPS y bitrate son objetivos que dependen del equipo.
+
+## Compartir grabaciones con la IA
+
+Desde una miniatura, el vídeo del reproductor o **Arrastrar a la IA**, el arrastre contiene la copia WebM **sin pista de audio** y un archivo **TXT con la transcripción de Groq**. No incluye los fragmentos de audio. La grabación original conserva su audio para reproducirla, copiarla o exportarla.
+
+Shark prepara la copia sin recodificar los fotogramas. Las grabaciones con voz esperan a que termine la transcripción; sin clave de Groq o si falla, se indica que hay que completarla antes de arrastrar el conjunto. Las grabaciones silenciosas, o aquellas en las que Groq no detecta voz, se arrastran como vídeo sin audio. La aplicación receptora debe admitir los tipos de archivo. Los archivos derivados se conservan con la grabación y se eliminan al borrarla definitivamente.
+
+
+## Apariencia y reproducción
 
 El reproductor de Shark incorpora progreso, saltos de diez segundos, volumen, velocidad y pantalla completa. Configuración → Apariencia añade Nord, One Dark, GitHub Dark y Dracula, además de los temas de Shark. Desde el mismo apartado puedes importar fuentes TTF, OTF, WOFF o WOFF2: Shark guarda una copia local y las ofrece en las herramientas de texto del grabador. No las instala en Windows. Se pueden retirar cuando no hay una grabación activa.
 
@@ -75,7 +92,7 @@ Para mover algo ya colocado, elige Seleccionar y mover, pulsa dentro de la figur
 
 Para crear texto, pulsa en el lienzo, escribe y confirma con **Enter**. **Esc** vuelve al ratón, **Ctrl + Z** deshace y **Supr** elimina la selección mientras el lienzo está enfocado. Limpiar se puede deshacer.
 
-Los trazos se componen dentro del vídeo, con coordenadas normalizadas para conservar la posición con distintas escalas DPI. Los marcos de selección y controles se excluyen de la captura mediante Windows. WebM a resolución disponible, 30/60 fps solicitados y objetivo de 12 Mbps; el resultado depende del equipo. La selección de una zona de pantalla sigue pendiente.
+Los trazos se componen dentro del vídeo, con coordenadas normalizadas para conservar la posición con distintas escalas DPI. Los marcos de selección y controles se excluyen de la captura mediante Windows. WebM a resolución disponible, 24/30/60 fps solicitados y objetivo de 12 Mbps; el resultado depende del equipo. La selección de una zona de pantalla sigue pendiente.
 
 ## Grabaciones y transcripción
 
@@ -132,4 +149,4 @@ Los flujos de comprobación y publicación están configurados para el repositor
 
 ## Licencias
 
-Código y marca vectorial: [MIT](LICENSE). Manrope: [SIL Open Font License](assets/fonts/OFL.txt).
+Código y marca vectorial: [MIT](LICENSE). Remultiplexado de vídeo: [Mediabunny (MPL-2.0)](https://github.com/Vanilagy/mediabunny). Manrope: [SIL Open Font License](assets/fonts/OFL.txt).
