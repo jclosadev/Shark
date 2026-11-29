@@ -2,6 +2,7 @@ import {icon,filledIcon,escapeHTML as esc} from './icons.js';
 import {applyState,t} from './locale.js';
 import {installFeedback} from './experience.js';
 const api=window.shark,$=s=>document.querySelector(s);
+let extraThemesOpen=false;
 let state=await api.state(),section='general',query='',scope='all',capturing=null,devices=[],storage=null,saveQueue=Promise.resolve();
 const options=(...pairs)=>pairs;
 const sections=[
@@ -12,8 +13,9 @@ const sections=[
  ['firstRun','Asistente inicial','Vuelve a configurar idiomas, audio y Groq.','action','setup']
  ]},
  {id:'appearance',title:'Apariencia',symbol:'brush',description:'Un espacio pequeño, a tu manera.',fields:[
- ['appearance','Tema','Paletas inspiradas en temas de editores. Se aplican a toda la aplicación.','select',state.themes.map(theme=>[theme.id,theme.name])],
- ['accent','Color de acento','El color de botones, foco y selección.','select',options(['sand','Arena'],['blue','Azul'],['white','Blanco'])],
+ ['appearance','Tema de la aplicación','Fondos, textos y acentos coordinados. Se guarda automáticamente.','themes'],
+ ['customBackground','Fondo personalizado','Los textos y superficies se adaptan para conservar el contraste.','background'],
+ ['accent','Color de acento','El color de botones, foco y selección.','select',options(['sand','Según el tema'],['blue','Azul'],['white','Blanco'])],
  ['uiScale','Escala de interfaz','Tamaño de los paneles y sus controles.','select',options([.9,'90 %'],[1,'100 %'],[1.1,'110 %'],[1.2,'120 %'])],
  ['launcherScale','Tamaño de la aleta','Amplía la aleta y sus opciones sin cambiar el tamaño de los paneles.','select',options([1,'100 %'],[1.25,'125 %'],[1.5,'150 %'],[1.75,'175 %'],[2,'200 %'])],
  ['animations','Animaciones','Despliegue de la aleta y transiciones.','bool'],
@@ -76,9 +78,12 @@ const sections=[
  ]}
 ];
 const normalize=value=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
-const matches=(entry,field)=>!query||normalize([entry.title,...field.slice(0,3),t(entry.title),...field.slice(1,3).map(t)].join(' ')).includes(normalize(query));
+const matches=(entry,field)=>!query||normalize([entry.title,...field.slice(0,3),...(field[3]==='themes'?state.themes.map(theme=>theme.name):[]),t(entry.title),...field.slice(1,3).map(t)].join(' ')).includes(normalize(query));
 function bytes(value){return value<1024?`${value} B`:value<1048576?`${(value/1024).toFixed(1)} KB`:`${(value/1048576).toFixed(1)} MB`;}
+function themeCards(themes){return themes.map(theme=>`<button class="theme-choice" data-theme-choice="${theme.id}" role="radio" aria-checked="${state.settings.appearance===theme.id}" tabindex="${state.settings.appearance===theme.id||theme.id==='dark'&&!extraThemesOpen&&!state.themes.some(entry=>entry.primary&&entry.id===state.settings.appearance)?0:-1}"><span class="theme-sample" aria-hidden="true"><i></i><span><b></b><b></b></span><em></em></span><span class="theme-name">${esc(theme.name)}<span class="theme-selected" aria-hidden="true">✓</span></span></button>`).join('');}
 function control(field){const[key,label,,type,data]=field,value=state.settings[key];
+ if(type==='themes')return `<div class="theme-picker" role="radiogroup" aria-label="Tema de la aplicación">${themeCards(state.themes.filter(theme=>theme.primary))}<details class="theme-extras" ${extraThemesOpen?'open':''}><summary>Más temas</summary><div class="theme-grid">${themeCards(state.themes.filter(theme=>!theme.primary))}</div></details></div>`;
+ if(type==='background')return `<div class="custom-background"><label class="background-color"><input type="color" data-field="customBackground" value="${esc(value||state.palette.bg)}" aria-label="Color de fondo personalizado"><span>${value?'Personalizado':'Elegir color'}</span></label>${value?'<code>'+esc(value.toUpperCase())+'</code><button class="text-button" data-action="reset-background">Restablecer</button>':''}</div>`;
  if(type==='fonts')return `<div class="font-library"><button data-action="import-fonts" class="small-button">${icon('plus')}Importar fuentes</button><span>TTF · OTF · WOFF · WOFF2</span>${state.fonts.length?state.fonts.map(font=>`<div class="font-library-row"><span>${esc(font.name)}</span><button class="icon-button danger" data-font-remove="${font.id}" aria-label="Eliminar fuente ${esc(font.name)}">${icon('trash')}</button></div>`).join(''):'<p>No hay fuentes importadas.</p>'}</div>`;
  if(type==='bool')return `<button class="switch" data-setting="${key}" role="switch" aria-label="${esc(label)}" aria-checked="${Boolean(value)}"></button>`;
  if(type==='select')return `<select class="settings-control" data-field="${key}" aria-label="${esc(label)}">${data.map(([v,l])=>`<option value="${esc(v)}" ${value===v?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
@@ -94,12 +99,16 @@ function control(field){const[key,label,,type,data]=field,value=state.settings[k
  return '';
 }
 function render(){
- const focused=document.activeElement?.dataset.field,selection=focused?document.activeElement.selectionStart:null;
+ const focused=document.activeElement?.dataset.field,focusedTheme=document.activeElement?.dataset.themeChoice,selection=focused?document.activeElement.selectionStart:null;
  applyState(state);$('#settings-heading').textContent=query&&scope==='all'?'Resultados de búsqueda':sections.find(s=>s.id===section).title;
+ $('#settings-intro').textContent=query?'Encuentra cualquier opción de Shark.':sections.find(s=>s.id===section).description;$('.search-scope').hidden=!query;
  $('#settings-eyebrow').textContent=query?`“${query}”`:'Preferencias';$('#scope-all').setAttribute('aria-pressed',scope==='all');$('#scope-section').setAttribute('aria-pressed',scope==='section');
  $('#settings-nav-list').innerHTML=sections.map(entry=>{const count=entry.fields.filter(field=>matches(entry,field)).length;return `<button class="settings-nav-item ${entry.id===section?'active':''}" data-section="${entry.id}" ${query&&!count?'hidden':''}>${filledIcon(entry.symbol)}<span>${entry.title}</span>${query?`<small>${count}</small>`:''}</button>`;}).join('');
  const selected=query&&scope==='all'?sections:sections.filter(s=>s.id===section);let count=0;
- $('#settings-content').innerHTML=selected.map(entry=>{const fields=entry.fields.filter(field=>matches(entry,field));count+=fields.length;if(!fields.length)return '';return `<section class="settings-section-block" data-settings-section="${entry.id}">${query&&scope==='all'?`<h2>${filledIcon(entry.symbol)}${entry.title}</h2>`:`<p class="settings-description">${entry.description}</p>`}<div class="settings-card">${fields.map(field=>`<div class="settings-field ${['textarea','credential','updates','fonts'].includes(field[3])?'wide-control':''}" data-field-row="${field[0]}"><div class="settings-field-copy"><label>${field[1]}</label><p>${field[2]}</p></div>${control(field)}</div>`).join('')}</div></section>`;}).join('')||'<div class="settings-no-results">No hay opciones que coincidan con la búsqueda.</div>';
+ $('#settings-content').innerHTML=selected.map(entry=>{const fields=entry.fields.filter(field=>matches(entry,field));count+=fields.length;if(!fields.length)return '';return `<section class="settings-section-block" data-settings-section="${entry.id}">${query&&scope==='all'?`<h2>${filledIcon(entry.symbol)}${entry.title}</h2>`:''}<div class="settings-card">${fields.map(field=>`<div class="settings-field ${['textarea','credential','updates','fonts','themes','background'].includes(field[3])?'wide-control':''}" data-field-row="${field[0]}"><div class="settings-field-copy"><label>${field[1]}</label><p>${field[2]}</p></div>${control(field)}</div>`).join('')}</div></section>`;}).join('')||'<div class="settings-no-results">No hay opciones que coincidan con la búsqueda.</div>';
+ document.querySelectorAll('[data-theme-choice]').forEach(button=>{const palette=state.themes.find(theme=>theme.id===button.dataset.themeChoice).palette;for(const key of ['bg','surface','accent','ink'])button.style.setProperty('--preview-'+key,palette[key]);});
+ $('.theme-extras')?.addEventListener('toggle',event=>{extraThemesOpen=event.target.open;});
+ if(focusedTheme)document.querySelector('[data-theme-choice="'+focusedTheme+'"]')?.focus({preventScroll:true});
  $('#settings-version').textContent=`Shark ${state.version} · ${state.development?'Desarrollo':'Windows'}`;
  if(focused){const el=document.querySelector(`[data-field="${focused}"]`);if(el){el.focus();try{el.setSelectionRange(selection,selection);}catch{}}}
 }
@@ -108,6 +117,7 @@ async function save(value){status('Guardando…');saveQueue=saveQueue.catch(()=>
 document.addEventListener('input',event=>{if(event.target.id==='settings-search'){query=event.target.value;render();}if(event.target.type==='range')event.target.nextElementSibling.textContent=Math.round(event.target.value*100)+' %';});
 document.addEventListener('change',event=>{const key=event.target.dataset.field;if(!key)return;const value=['range'].includes(event.target.type)||['frameRate','videoBitrate','audioBitrate','maxHistory','previewLines','uiScale','launcherScale'].includes(key)?Number(event.target.value):event.target.value;save({[key]:value});});
 document.addEventListener('click',async event=>{const button=event.target.closest('button');if(!button)return;
+ if(button.dataset.themeChoice){await save({appearance:button.dataset.themeChoice,customBackground:''});return;}
  if(button.dataset.fontRemove){try{await api.removeFont(button.dataset.fontRemove);status('Fuente eliminada');}catch(error){status(error.message,true);}return;}
  if(button.dataset.section){section=button.dataset.section;if(query)scope='section';capturing=null;render();if(section==='storage'&&!storage){storage=await api.storageInfo();render();}return;}
  if(button.dataset.setting){save({[button.dataset.setting]:!state.settings[button.dataset.setting]});return;}
@@ -116,6 +126,7 @@ document.addEventListener('click',async event=>{const button=event.target.closes
  if(button.id==='scope-all'||button.id==='scope-section'){scope=button.id==='scope-all'?'all':'section';render();return;}
  const action=button.dataset.action;if(!action)return;
  try{
+  if(action==='reset-background')await save({customBackground:''});
   if(action==='setup')await api.openSetup();
   if(action==='import-fonts')await api.importFonts();
   if(action==='detect-devices'){const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});stream.getTracks().forEach(track=>track.stop());devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId!=='default');render();}
@@ -134,6 +145,7 @@ document.addEventListener('click',async event=>{const button=event.target.closes
  }catch(error){status(error.message,true);}
 });
 document.addEventListener('keydown',event=>{
+ if(event.target.matches('[data-theme-choice]')&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key)){event.preventDefault();const buttons=[...document.querySelectorAll('[data-theme-choice]')].filter(button=>button.getClientRects().length),index=buttons.indexOf(event.target),offset=event.key==='ArrowDown'?3:event.key==='ArrowUp'?-3:event.key==='ArrowLeft'?-1:1,next=event.key==='Home'?0:event.key==='End'?buttons.length-1:(index+offset+buttons.length)%buttons.length;buttons[next].focus();buttons[next].click();return;}
  if(!capturing){if(event.key==='Escape'){if(query){query='';$('#settings-search').value='';render();}else api.hide();}return;}
  event.preventDefault();if(event.key==='Escape'){capturing=null;api.shortcutCapture(false);render();return;}
  if(['Control','Shift','Alt','Meta'].includes(event.key))return;

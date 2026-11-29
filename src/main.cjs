@@ -14,7 +14,7 @@ const {ShareService}=require('./share.cjs');
 const {videoDimensions}=require('./video-quality.cjs');
 const {launcherAnchor,launcherLayout}=require('./launcher-layout.cjs');
 const {TRAY_ACTIONS}=require('./tray-actions.cjs');
-const {THEMES}=require('./themes.cjs');
+const {THEMES,paletteFor}=require('./themes.cjs');
 const { preferences, isCredentialText } = require('./preferences.cjs');
 const { KeyVault, GroqTranscriber } = require('./groq.cjs');
 const { ShortcutManager } = require('./shortcuts.cjs');
@@ -32,6 +32,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'shark', privileges: {
 } }]);
 let library, mainWindow, launcherWindow, overlayWindow, recorderWindow, tray, quitting = false, pollTimer, clipboardBusy = false;
 let smokeDesktopCapture=false;
+let launcherClosing=false,launcherCloseTimer;
 let launcherExpanded = false, launcherLeft = false, effectiveLauncherScale=1, trayMenuWindow;
 let setupWindow, settingsWindow, recordingsWindow, vault, groq, shortcutManager, updateService, preparedAudioMode = 'none';
 let controlsHidden = false;
@@ -56,7 +57,7 @@ function broadcast() {
   for (const win of windows) if (!win.isDestroyed()) win.webContents.send('state-changed', value);
   return value;
 }
-function snapshot() { return { ...library.snapshot(),effectiveLauncherScale,displayCaptureContainsShark:!smoke||smokeDesktopCapture,trayActions:TRAY_ACTIONS,capturingScreenshot:Boolean(screenshotSession), fonts:fontLibrary?.snapshot()||[],themes:THEMES,hasGroqKey: Boolean(vault?.key), effectiveAppearance: library.settings.appearance === 'system' ? nativeTheme.shouldUseDarkColors ? 'dark' : 'light' : library.settings.appearance, shortcuts, recording: Boolean(recording), recordingInfo: recording ? { startedAt: recording.startedAt, pausedAt: recording.pausedAt, pausedDuration: recording.pausedDuration, stage: recording.stage, bytes: recording.bytes, hidden: controlsHidden } : null, updates: updateService?.state || {}, updateRepository: library.settings.updateRepository || updateSource.repository, development: !app.isPackaged, version: app.getVersion() }; }
+function snapshot() { return { ...library.snapshot(),palette:paletteFor(library.settings,library.settings.appearance==='system'?(nativeTheme.shouldUseDarkColors?'dark':'light'):library.settings.appearance),effectiveLauncherScale,displayCaptureContainsShark:!smoke||smokeDesktopCapture,trayActions:TRAY_ACTIONS,capturingScreenshot:Boolean(screenshotSession), fonts:fontLibrary?.snapshot()||[],themes:THEMES,hasGroqKey: Boolean(vault?.key), effectiveAppearance: library.settings.appearance === 'system' ? nativeTheme.shouldUseDarkColors ? 'dark' : 'light' : library.settings.appearance, shortcuts, recording: Boolean(recording), recordingInfo: recording ? { startedAt: recording.startedAt, pausedAt: recording.pausedAt, pausedDuration: recording.pausedDuration, stage: recording.stage, bytes: recording.bytes, hidden: controlsHidden } : null, updates: updateService?.state || {}, updateRepository: library.settings.updateRepository || updateSource.repository, development: !app.isPackaged, version: app.getVersion() }; }
 function cue(name) {
   const settings=library.settings;if(smoke||!settings.soundEffects||recording&&!settings.soundsWhileRecording)return false;
   if(name==='click'&&!settings.navigationSounds||name!=='click'&&!settings.recordingSounds)return false;
@@ -164,7 +165,7 @@ async function createMain() {
   await mainWindow.loadURL('shark://app/index.html');
 }
 function toggleMain() {
-  if (launcherWindow.isVisible() && launcherExpanded) { expandLauncher(false); mainWindow.hide(); }
+  if (launcherWindow.isVisible() && launcherExpanded && !launcherClosing) { expandLauncher(false); mainWindow.hide(); }
   else { launcherWindow.show(); expandLauncher(true); launcherWindow.focus(); }
 }
 function clampBounds(x, y, width, height) {
@@ -172,14 +173,21 @@ function clampBounds(x, y, width, height) {
   return { x: Math.round(Math.max(area.x, Math.min(x, area.x + area.width - width))),
     y: Math.round(Math.max(area.y, Math.min(y, area.y + area.height - height))), width, height };
 }
-function refreshLauncher(expanded=launcherExpanded){
+function refreshLauncher(expanded=launcherExpanded&&!launcherClosing){
+ clearTimeout(launcherCloseTimer);launcherClosing=false;
  const anchor=launcherAnchor(launcherWindow.getBounds(),launcherExpanded,launcherLeft,effectiveLauncherScale);
  const area=screen.getDisplayNearestPoint({x:Math.round(anchor.x),y:Math.round(anchor.y)}).workArea;
  const layout=launcherLayout(anchor,area,{scale:library.settings.launcherScale,expanded,recording:Boolean(recording)});
  launcherExpanded=expanded;launcherLeft=layout.left;effectiveLauncherScale=layout.scale;launcherWindow.setBounds(layout.bounds);
  launcherWindow.webContents.send('launcher-changed',{expanded,left:launcherLeft,scale:effectiveLauncherScale});
 }
-function expandLauncher(expanded){if(expanded!==launcherExpanded)refreshLauncher(expanded);}
+function expandLauncher(expanded){
+ if(expanded){if(!launcherExpanded||launcherClosing)refreshLauncher(true);return;}
+ if(!launcherExpanded||launcherClosing)return;
+ if(!library.settings.animations){refreshLauncher(false);return;}
+ launcherClosing=true;launcherWindow.webContents.send('launcher-changed',{expanded:true,closing:true,left:launcherLeft,scale:effectiveLauncherScale});
+ launcherCloseTimer=setTimeout(()=>{if(launcherWindow&&!launcherWindow.isDestroyed())refreshLauncher(false);},180);
+}
 async function createLauncher() {
   const area = screen.getPrimaryDisplay().workArea;
   const pos = library.settings.launcherPosition;
@@ -198,7 +206,7 @@ async function showPanel(page = 'clipboard') {
   if (page === 'recordings') { expandLauncher(false); await openRecordings(); return; }
   if (page === 'settings') { expandLauncher(false); await openSettings(); return; }
   expandLauncher(false);
-  const fin = launcherWindow.getBounds();
+  const fin = launcherAnchor(launcherWindow.getBounds(),launcherExpanded,launcherLeft,effectiveLauncherScale);
   const bounds = mainWindow.getBounds();
   mainWindow.setBounds(clampBounds(fin.x + Math.round(76*effectiveLauncherScale), fin.y + Math.round(70*effectiveLauncherScale) - bounds.height, bounds.width, bounds.height));
   mainWindow.webContents.send('navigate', page);
@@ -398,7 +406,7 @@ function registerIPC() {
   register('transcribe', (_event, id) => { checkedItem(id); transcribeRecording(id).catch(console.error); return true; });
   register('copy-transcript', async (_event, id) => { const item = checkedItem(id); if (!item.transcript) throw new Error('Todavía no hay transcripción.'); await clipboard.writeText(item.transcript); return true; });
   register('export-transcript', async (_event, id) => { const item = checkedItem(id); const result = await dialog.showSaveDialog(recordingsWindow || mainWindow, { title: 'Guardar transcripción', defaultPath: 'transcripcion.txt' }); if (!result.canceled) await fs.writeFile(result.filePath, item.transcript || '', 'utf8'); });
-  register('launcher-toggle', () => { expandLauncher(!launcherExpanded); return { expanded: launcherExpanded, left: launcherLeft }; });
+  register('launcher-toggle', () => { expandLauncher(!(launcherExpanded&&!launcherClosing)); return { expanded: launcherExpanded, closing:launcherClosing, left: launcherLeft,scale:effectiveLauncherScale }; });
   register('launcher-position', () => launcherWindow.getBounds());
   register('launcher-move', async (_event, position, persist) => {
     if (!position || !Number.isFinite(position.x) || !Number.isFinite(position.y)) return;

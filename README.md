@@ -1,8 +1,10 @@
-# Shark · 0.8
+# Shark · 0.9
 
-La aleta abre un panel compacto con iconos y nombres integrados. No hay etiquetas flotantes ni efectos al pasar el ratón sobre la aleta. El panel aparece con una animación breve y se despliega hacia el lado que tiene espacio.
+La aleta y sus opciones comparten una sola superficie, con animaciones de apertura y cierre. Cada función tiene un icono y su nombre integrado; no hay etiquetas flotantes ni efectos al pasar el ratón sobre la aleta. El menú se despliega hacia el lado que tiene espacio.
 
-Portapapeles elimina la palabra bajo el logo, acerca búsqueda y categorías al mismo, centra su título y muestra espacio ocupado, Local y número total de elementos en el pie. Grabaciones concentra la resolución y los FPS dentro del reproductor, amplía las acciones y el encabezado de transcripción y presenta claramente el peso del vídeo y el total en disco. El botón de arrastre se llama **Arrastrar al proveedor de IA**.
+Configuración conserva su barra lateral y renueva la jerarquía de títulos, textos y secciones. Apariencia ofrece seis temas oscuros con tarjetas de previsualización, los temas anteriores en Más temas y un fondo personalizado con ajuste de contraste. Los cambios se guardan automáticamente. En Grabaciones, el encabezado Transcripción se alinea a la izquierda.
+
+Portapapeles centra su título y muestra espacio ocupado, Local y número de elementos en el pie. Grabaciones concentra resolución y FPS dentro del reproductor y presenta el peso del vídeo y el total en disco. El botón **Arrastrar al proveedor de IA** entrega el vídeo sin audio y la transcripción en TXT.
 
 Shark se muestra en los recortes de Windows y en las capturas del escritorio: sus ventanas y anotaciones ya no usan exclusión de captura. Para mostrar la aleta y las anotaciones sobre otras aplicaciones en Discord, comparte **la pantalla completa**; compartir una ventana individual muestra esa ventana.
 
@@ -10,7 +12,7 @@ El icono es una aleta blanca sobre fondo transparente en el ejecutable, bandeja 
 
 El clic derecho en la bandeja abre un menú de Shark con **Mostrar Shark, Abrir Portapapeles, Grabar pantalla, Configuración y Salir de Shark**. Admite ratón, flechas, Enter y Escape, y se cierra al pulsar fuera. Grabar pantalla abre los controles y espera a que pulses Grabar.
 
-Esta versión simplifica Portapapeles con el mismo buscador de Configuración, textos más grandes y menos indicaciones. La aleta muestra etiquetas en una columna separada de los botones. El grabador añade Captura con anotaciones y controles de resolución, calidad y FPS; el arrastre para IA entrega una copia sin audio y la transcripción en TXT.
+Esta versión simplifica Portapapeles con el mismo buscador de Configuración, textos más grandes y menos indicaciones. El grabador añade Captura con anotaciones y controles de resolución, calidad y FPS; el arrastre para IA entrega una copia sin audio y la transcripción en TXT.
 
 ## Captura de pantalla con anotaciones
 
@@ -29,7 +31,7 @@ Shark prepara la copia sin recodificar los fotogramas. Las grabaciones con voz e
 
 ## Apariencia y reproducción
 
-El reproductor de Shark incorpora progreso, saltos de diez segundos, volumen, velocidad y pantalla completa. Configuración → Apariencia añade Nord, One Dark, GitHub Dark y Dracula, además de los temas de Shark. Desde el mismo apartado puedes importar fuentes TTF, OTF, WOFF o WOFF2: Shark guarda una copia local y las ofrece en las herramientas de texto del grabador. No las instala en Windows. Se pueden retirar cuando no hay una grabación activa.
+El reproductor de Shark incorpora progreso, saltos de diez segundos, volumen, velocidad y pantalla completa. Configuración → Apariencia ofrece Shark oscuro, Azul noche, Bosque, Pizarra, Arena y Ciruela, con vistas previas coordinadas. Más temas conserva Shark claro, Según Windows, Nord, One Dark, GitHub Dark y Dracula. El fondo personalizado adapta textos y superficies para mantener el contraste. Desde el mismo apartado puedes importar fuentes TTF, OTF, WOFF o WOFF2: Shark guarda una copia local y las ofrece en las herramientas de texto del grabador. No las instala en Windows. Se pueden retirar cuando no hay una grabación activa.
 
 ## Desarrollo sin recompilar
 

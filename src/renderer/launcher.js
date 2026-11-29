@@ -12,12 +12,13 @@ function expanded(value) {
   expandedState=value.expanded;launcherScale=value.scale||launcherScale;sizeLauncher();
   document.querySelector('#launcher').classList.toggle('expanded', value.expanded);
   document.querySelector('#launcher').classList.toggle('opens-left', value.left);
-  button.setAttribute('aria-expanded', value.expanded);
-  actions.inert = !value.expanded;
+  document.querySelector('#launcher').classList.toggle('closing',Boolean(value.closing));
+  button.setAttribute('aria-expanded', value.expanded&&!value.closing);
+  actions.inert = !value.expanded||Boolean(value.closing);
 }
 let dragging, suppressClick = false, moveQueue = Promise.resolve();
 button.addEventListener('pointerdown', async event => {
-  if (event.button !== 0) return;
+  if (event.button !== 0 || document.querySelector('#launcher').classList.contains('closing')) return;
   button.setPointerCapture(event.pointerId);
   const current = { sx: event.screenX, sy: event.screenY, moved: false };
   dragging = current;

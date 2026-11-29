@@ -1,5 +1,14 @@
 let settings={},context;
-export function preferencesChanged(value){settings=value.settings||{};document.documentElement.dataset.motion=settings.animations===false?'off':'on';document.documentElement.dataset.accent=settings.accent||'sand';document.documentElement.dataset.editorTheme=['nord','one-dark','github-dark','dracula'].includes(settings.appearance)?'true':'false';document.documentElement.style.setProperty('--ui-scale',settings.uiScale||1);document.documentElement.style.setProperty('--preview-lines',settings.previewLines||2);}
+export function preferencesChanged(value){
+ settings=value.settings||{};const root=document.documentElement;root.dataset.motion=settings.animations===false?'off':'on';root.dataset.accent=settings.accent||'sand';root.dataset.editorTheme='true';root.style.setProperty('--ui-scale',settings.uiScale||1);root.style.setProperty('--preview-lines',settings.previewLines||2);
+ const theme=value.effectiveAppearance||settings.appearance||'dark',chosen=value.themes?.find(entry=>entry.id===theme)?.palette;
+ const palette=value.palette?.theme===theme&&value.palette.customBackground===(settings.customBackground||'')?value.palette:chosen;
+ if(!palette)return;
+ for(const token of ['bg','surface','hover','line','ink','muted','soft','sidebar'])root.style.setProperty('--'+token,palette[token]);
+ root.style.setProperty('--strong-ink',palette.ink);
+ root.style.setProperty('--accent',settings.accent==='blue'?'#85b7e2':settings.accent==='white'?(palette.dark?'#e5e2d8':'#414b3e'):palette.accent);
+ root.style.setProperty('--launcher-surface',palette.dark?palette.surface:'#202620');root.style.setProperty('--launcher-border',palette.dark?palette.line:'#485044');
+}
 export async function playCue({name,volume}){
   if(volume<=0)return;
   try{

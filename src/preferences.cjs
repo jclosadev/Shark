@@ -9,6 +9,7 @@ function preferences(value) {
   if (value.uiLanguage !== undefined) { if (!['es', 'en'].includes(value.uiLanguage)) throw new Error('Idioma de interfaz no válido.'); next.uiLanguage = value.uiLanguage; }
   if (value.voiceLanguage !== undefined) { if (!VOICE_LANGUAGES.has(value.voiceLanguage)) throw new Error('Idioma de voz no válido.'); next.voiceLanguage = value.voiceLanguage; }
   if (value.appearance !== undefined) { if (!THEMES.some(theme=>theme.id===value.appearance)) throw new Error('Aspecto no válido.'); next.appearance = value.appearance; }
+  if(value.customBackground!==undefined){if(typeof value.customBackground!=='string'||value.customBackground&&!/^#[a-f\d]{6}$/i.test(value.customBackground))throw new Error('Color de fondo no válido.');next.customBackground=value.customBackground.toLowerCase();}
   if (value.audioMode !== undefined) { if (!AUDIO_MODES.has(value.audioMode)) throw new Error('Modo de audio no válido.'); next.audioMode = value.audioMode; }
   if (value.microphoneId !== undefined) { if (typeof value.microphoneId !== 'string' || value.microphoneId.length > 512) throw new Error('Micrófono no válido.'); next.microphoneId = value.microphoneId; }
   if (value.frameRate !== undefined) { if (![24, 30, 60].includes(value.frameRate)) throw new Error('Frecuencia no válida.'); next.frameRate = value.frameRate; }
