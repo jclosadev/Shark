@@ -158,6 +158,7 @@ async function createMain() {
     icon: path.join(root, 'assets', 'icon.png'),
     autoHideMenuBar: true, webPreferences });
   protect(mainWindow);
+  if(smoke)mainWindow.setAlwaysOnTop(true,'screen-saver');
   mainWindow.setContentProtection(false);
   mainWindow.on('close', event => { if (!quitting) { event.preventDefault(); mainWindow.hide(); } });
   await mainWindow.loadURL('shark://app/index.html');

@@ -1,4 +1,8 @@
-# Shark · 0.7
+# Shark · 0.8
+
+La aleta abre un panel compacto con iconos y nombres integrados. No hay etiquetas flotantes ni efectos al pasar el ratón sobre la aleta. El panel aparece con una animación breve y se despliega hacia el lado que tiene espacio.
+
+Portapapeles elimina la palabra bajo el logo, acerca búsqueda y categorías al mismo, centra su título y muestra espacio ocupado, Local y número total de elementos en el pie. Grabaciones concentra la resolución y los FPS dentro del reproductor, amplía las acciones y el encabezado de transcripción y presenta claramente el peso del vídeo y el total en disco. El botón de arrastre se llama **Arrastrar al proveedor de IA**.
 
 Shark se muestra en los recortes de Windows y en las capturas del escritorio: sus ventanas y anotaciones ya no usan exclusión de captura. Para mostrar la aleta y las anotaciones sobre otras aplicaciones en Discord, comparte **la pantalla completa**; compartir una ventana individual muestra esa ventana.
 
@@ -18,7 +22,7 @@ En Opciones de la barra puedes elegir resolución Original, 720p, 1080p, 1440p o
 
 ## Compartir grabaciones con la IA
 
-Desde una miniatura, el vídeo del reproductor o **Arrastrar a la IA**, el arrastre contiene la copia WebM **sin pista de audio** y un archivo **TXT con la transcripción de Groq**. No incluye los fragmentos de audio. La grabación original conserva su audio para reproducirla, copiarla o exportarla.
+Desde una miniatura, el vídeo del reproductor o **Arrastrar al proveedor de IA**, el arrastre contiene la copia WebM **sin pista de audio** y un archivo **TXT con la transcripción de Groq**. No incluye los fragmentos de audio. La grabación original conserva su audio para reproducirla, copiarla o exportarla.
 
 Shark prepara la copia sin recodificar los fotogramas. Las grabaciones con voz esperan a que termine la transcripción; sin clave de Groq o si falla, se indica que hay que completarla antes de arrastrar el conjunto. Las grabaciones silenciosas, o aquellas en las que Groq no detecta voz, se arrastran como vídeo sin audio. La aplicación receptora debe admitir los tipos de archivo. Los archivos derivados se conservan con la grabación y se eliminan al borrarla definitivamente.
 
@@ -69,7 +73,7 @@ Los ajustes se pueden abrir de nuevo desde los paneles o desde la bandeja. El in
 
 ## Aleta y Portapapeles
 
-En reposo solo se ve la aleta, sobre una superficie transparente de 80 × 84 píxeles. Arrástrala para moverla. Un clic despliega **cinco iconos blancos en arco**: grabador, Portapapeles, grabaciones, fijados y configuración. El despliegue se refleja si está junto al borde derecho. Cada icono responde al hover y muestra su nombre.
+En reposo solo se ve la aleta, sobre una superficie transparente de 80 × 84 píxeles al 100 %. Arrástrala para moverla. Un clic abre un panel con cinco acciones: grabador, Portapapeles, grabaciones, fijados y configuración. Los nombres están integrados en cada fila y el panel se abre hacia el lado que tiene espacio. La aleta permanece igual al pasar el ratón por encima.
 
 **Grabar abre la barra al pie de la pantalla; no inicia la captura.** El botón Grabar de esa barra empieza la grabación cuando estés preparado.
 
@@ -156,3 +160,5 @@ Los flujos de comprobación y publicación están configurados para el repositor
 ## Licencias
 
 Código y marca vectorial: [MIT](LICENSE). Remultiplexado de vídeo: [Mediabunny (MPL-2.0)](https://github.com/Vanilagy/mediabunny). Manrope: [SIL Open Font License](assets/fonts/OFL.txt).
+
+La prueba básica `npm run smoke` captura solo contenido de las ventanas de Shark. `npm run smoke:desktop` amplía la prueba a la pantalla real con un fondo de Shark; ese fondo debe estar visible durante la comprobación.

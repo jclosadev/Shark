@@ -1,4 +1,5 @@
 const paths = {
+  upload:'<path d="M12 16V3m-5 5 5-5 5 5M4 14v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6"/>',
   power:'<path d="M12 3v8M6.3 5.8a9 9 0 1 0 11.4 0"/>',
   camera:'<path d="M8 5 9.5 3h5L16 5h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3Z"/><circle cx="12" cy="12.5" r="4"/>',
   share:'<rect x="3" y="6" width="13" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12M7 11h5M7 15h5"/>',

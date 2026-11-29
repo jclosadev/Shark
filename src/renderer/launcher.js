@@ -4,17 +4,11 @@ import {installFeedback} from './experience.js';
 const api = window.shark, button = document.querySelector('#fin-button');
 const actions = document.querySelector('#launcher-actions');
 let expandedState=false,launcherScale=1,recordingState=false;
-function sizeLauncher(){const root=document.querySelector('#launcher');root.style.width=(expandedState?316:recordingState?168:80)+'px';root.style.height=(expandedState?284:84)+'px';root.style.transform=`scale(${launcherScale})`;}
+function sizeLauncher(){const root=document.querySelector('#launcher');root.style.width=(expandedState?280:recordingState?168:80)+'px';root.style.height=(expandedState?240:84)+'px';root.style.transform=`scale(${launcherScale})`;}
 button.innerHTML = fin + '<span class="live-dot" hidden></span>';
 const clock=document.createElement('button');clock.id='launcher-clock';clock.className='launcher-clock';clock.hidden=true;clock.title='Mostrar controles de grabación';clock.setAttribute('aria-label','Mostrar controles de grabación');document.querySelector('#launcher').append(clock);clock.addEventListener('click',()=>api.openRecorder());
-actions.innerHTML = [['record', 'video', 'Grabar'], ['clipboard', 'clipboard', 'Portapapeles'], ['recordings', 'play', 'Grabaciones'], ['pinned', 'pin', 'Fijados'],['settings','settings','Configuración']].map(([id, symbol, name]) => `<button class="launcher-action ${id === 'record' ? 'record-action' : ''}" data-action="${id}" aria-label="${name}" aria-describedby="launcher-tooltip">${filledIcon(symbol)}</button>`).join('');
-const tooltip=document.createElement('div');tooltip.id='launcher-tooltip';tooltip.className='launcher-tooltip';tooltip.setAttribute('role','tooltip');document.querySelector('#launcher').append(tooltip);
-let tipFrame;
-function showTip(action){cancelAnimationFrame(tipFrame);tooltip.classList.remove('visible');tooltip.textContent=action.getAttribute('aria-label');tooltip.style.top=(parseFloat(getComputedStyle(action).top)+22)+'px';tipFrame=requestAnimationFrame(()=>tooltip.classList.add('visible'));}
-function hideTip(){cancelAnimationFrame(tipFrame);tooltip.classList.remove('visible');}
-for(const action of actions.querySelectorAll('button')){action.addEventListener('pointerenter',()=>showTip(action));action.addEventListener('pointerleave',hideTip);action.addEventListener('focus',()=>showTip(action));action.addEventListener('blur',hideTip);}
+actions.innerHTML = [['record', 'video', 'Grabar'], ['clipboard', 'clipboard', 'Portapapeles'], ['recordings', 'play', 'Grabaciones'], ['pinned', 'pin', 'Fijados'],['settings','settings','Configuración']].map(([id, symbol, name]) => `<button class="launcher-action ${id === 'record' ? 'record-action' : ''}" data-action="${id}" aria-label="${name}" >${filledIcon(symbol)}<span class="launcher-label">${name}</span></button>`).join('');
 function expanded(value) {
-  hideTip();
   expandedState=value.expanded;launcherScale=value.scale||launcherScale;sizeLauncher();
   document.querySelector('#launcher').classList.toggle('expanded', value.expanded);
   document.querySelector('#launcher').classList.toggle('opens-left', value.left);

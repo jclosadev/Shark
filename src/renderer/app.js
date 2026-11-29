@@ -27,7 +27,7 @@ function render() {
   $('#panel-caption').textContent = names[page];
   $('#navigation').innerHTML = [['all','clipboard','Todo'],['text','text','Texto'],['link','link','Enlaces'],['image','image','Fotos'],['video','video','Vídeos'],['file','file','Archivos']].map(([id,symbol,label])=>`<button data-category="${id}" class="clipboard-category ${filter===id?'active':''}" aria-pressed="${filter===id}">${filledIcon(symbol)}<span>${label}</span></button>`).join('');
   $('#pinned-page').innerHTML=filledIcon('pin')+'Fijados';$('#pinned-page').classList.toggle('active',page==='pinned');$('#recordings-page').innerHTML=filledIcon('play')+'Grabaciones';$('#settings-nav').innerHTML=filledIcon('settings')+'Configuración';
-  $('#storage-status').textContent = state.settings.showSizes?bytes(state.items.reduce((total,item)=>total+(item.storedSize||item.size||0),0))+' · Local':'Solo en tu equipo';
+  const clipboard=state.items.filter(item=>item.source!=='Grabación'),count=clipboard.length;$('#storage-status').textContent=[...(state.settings.showSizes?[bytes(clipboard.reduce((total,item)=>total+(item.storedSize||item.size||0),0))]:[]),'Local',`${count} ${state.settings.uiLanguage==='en'?(count===1?'item':'items'):(count===1?'elemento':'elementos')}`].join(' · ');
   if (page === 'settings') { renderSettings(); return; }
   $('#main').innerHTML = `<div id="items" class="clip-list"></div>`;
   renderItems();
@@ -43,7 +43,7 @@ function itemHTML(item) {
 let mediaObserver;
 function renderItems() {
   const items = selectedItems();
-  $('#list-count').textContent = `${items.length} ${items.length===1?'elemento':'elementos'}`;
+
   if (items.length) $('#items').innerHTML = items.map(itemHTML).join('');
   else {
     const filtered = Boolean(query || filter !== 'all');

@@ -1,7 +1,7 @@
 {
   "name": "shark-desktop",
   "productName": "Shark",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Portapapeles y grabador de pantalla para Windows.",
   "private": true,
   "main": "src/main.cjs",
@@ -14,7 +14,8 @@
     "check": "node scripts/check.cjs",
     "smoke": "electron . --smoke-test",
     "icon": "electron scripts/make-icon.cjs",
-    "dist": "node scripts/build.cjs"
+    "dist": "node scripts/build.cjs",
+    "smoke:desktop": "electron . --smoke-test --desktop-capture-test"
   },
   "devDependencies": {
     "electron": "45.5.0",
