@@ -1,4 +1,10 @@
-# Shark · 0.6
+# Shark · 0.7
+
+Shark se muestra en los recortes de Windows y en las capturas del escritorio: sus ventanas y anotaciones ya no usan exclusión de captura. Para mostrar la aleta y las anotaciones sobre otras aplicaciones en Discord, comparte **la pantalla completa**; compartir una ventana individual muestra esa ventana.
+
+El icono es una aleta blanca sobre fondo transparente en el ejecutable, bandeja y ventanas. En **Configuración → Apariencia → Tamaño de la aleta** puedes elegir entre 100 % y 200 %. El menú se amplía junto a la aleta y se adapta al espacio disponible; los paneles conservan su tamaño.
+
+El clic derecho en la bandeja abre un menú de Shark con **Mostrar Shark, Abrir Portapapeles, Grabar pantalla, Configuración y Salir de Shark**. Admite ratón, flechas, Enter y Escape, y se cierra al pulsar fuera. Grabar pantalla abre los controles y espera a que pulses Grabar.
 
 Esta versión simplifica Portapapeles con el mismo buscador de Configuración, textos más grandes y menos indicaciones. La aleta muestra etiquetas en una columna separada de los botones. El grabador añade Captura con anotaciones y controles de resolución, calidad y FPS; el arrastre para IA entrega una copia sin audio y la transcripción en TXT.
 
@@ -92,7 +98,7 @@ Para mover algo ya colocado, elige Seleccionar y mover, pulsa dentro de la figur
 
 Para crear texto, pulsa en el lienzo, escribe y confirma con **Enter**. **Esc** vuelve al ratón, **Ctrl + Z** deshace y **Supr** elimina la selección mientras el lienzo está enfocado. Limpiar se puede deshacer.
 
-Los trazos se componen dentro del vídeo, con coordenadas normalizadas para conservar la posición con distintas escalas DPI. Los marcos de selección y controles se excluyen de la captura mediante Windows. WebM a resolución disponible, 24/30/60 fps solicitados y objetivo de 12 Mbps; el resultado depende del equipo. La selección de una zona de pantalla sigue pendiente.
+Las anotaciones se dibujan sobre el escritorio y son visibles para Windows y otras aplicaciones de captura. El grabador recoge la pantalla tal como se ve, sin volver a dibujar los mismos trazos sobre el vídeo. Puedes ocultar la barra durante la grabación mediante su X o el atajo de mostrar/ocultar controles. WebM a resolución disponible, 24/30/60 fps solicitados y calidad configurable; el resultado depende del equipo. La selección de una zona de pantalla sigue pendiente.
 
 ## Grabaciones y transcripción
 

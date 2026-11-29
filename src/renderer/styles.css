@@ -503,3 +503,14 @@ select { background: #252521; border: 1px solid #3c3c34; border-radius: 5px; pad
 .recording-list-title{font-size:12px;}.recording-list-date{font-size:10px;}.recording-detail-heading h2{font-size:15px;}.transcript-text{font-size:14px;}.transcript-column h2{font-size:13px;}.recording-video-meta{font-size:10px;}
 .player-stage{aspect-ratio:16/9;}.recording-video-column{overflow-y:auto;min-height:0;padding-right:2px;}.recorder-popup{max-height:250px;border-radius:11px;}.text-tools select,.text-tools-label{font-size:12px;}
 @media(max-width:600px){.clipboard-sidebar{width:153px;}.clipboard-category{font-size:14px;}.clipboard-side-actions button{font-size:11px;}}
+.launcher{transform-origin:top left;}.launcher .fin-button,.clipboard-brand #panel-mark{color:#fff;}
+.tray-menu-body{background:transparent;padding:8px;}
+.tray-menu-shell{padding:10px 8px 8px;border:1px solid #ffffff20;border-radius:15px;background:#1a1b1af7;box-shadow:0 4px 12px #0006;color:#f5f5f1;}
+.tray-menu-shell>header{display:flex;align-items:center;gap:9px;height:39px;padding:0 10px 8px;margin-bottom:5px;border-bottom:1px solid #ffffff10;}
+#tray-fin{display:flex;color:#fff;}#tray-fin .fin{width:26px;height:26px;}.tray-menu-shell strong{font-size:15px;font-weight:600;}#tray-version{margin-left:auto;font-size:11px;color:#8d938d;}
+.tray-menu-item{display:flex;align-items:center;gap:12px;width:100%;min-height:41px;padding:0 11px;border-radius:8px;font-size:14px;text-align:left;color:#f0f1ec;transition:background .14s,color .14s;}
+.tray-menu-item .icon,.tray-menu-item .fin{width:19px;height:19px;flex-shrink:0;color:#fff;}.tray-menu-item:hover,.tray-menu-item:focus-visible{background:#ffffff11;outline:none;color:#fff;}
+.tray-arrow{margin-left:auto;color:#848c82;font-size:15px;}.tray-quit{margin-top:6px;border-top:1px solid #ffffff10;border-radius:0 0 8px 8px;color:#b5bbb2;}.tray-quit:hover,.tray-quit:focus-visible{color:#f3b4a4;background:#b65d451e;}
+#tray-error{margin:6px;font-size:11px;color:#f3b4a4;}
+#setup-mark .fin,#recordings-mark .fin,#panel-mark .fin,.fin-button .fin{color:#fff;}
+.expanded .launcher-clock{left:4px;top:175px;}.expanded.opens-left .launcher-clock{left:auto;right:4px;}

@@ -19,6 +19,8 @@ contextBridge.exposeInMainWorld('shark', {
   openRecordings: id => invoke('open-recordings', id),
   openSetup: () => invoke('open-setup'),
   openSettings:()=>invoke('open-settings'),
+  trayAction:action=>invoke('tray-action',action),
+  onTrayMenuOpen:callback=>ipcRenderer.on('tray-menu-open',callback),
   importFonts:()=>invoke('import-fonts'),
   removeFont:id=>invoke('remove-font',id),
   shortcutCapture:active=>invoke('shortcut-capture',active),

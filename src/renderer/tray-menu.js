@@ -1,0 +1,8 @@
+import {fin,filledIcon,icon,escapeHTML as esc} from './icons.js';
+import {applyState,t} from './locale.js';
+const api=window.shark,$=selector=>document.querySelector(selector);
+let state=await api.state();
+function render(){applyState(state);$('#tray-fin').innerHTML=fin;$('#tray-version').textContent=state.version;$('#tray-items').innerHTML=state.trayActions.map(action=>`<button role="menuitem" data-tray-action="${action.id}" class="tray-menu-item ${action.id==='quit'?'tray-quit':''}">${action.icon==='fin'?fin:action.icon==='power'?icon('power'):filledIcon(action.icon)}<span>${esc(t(action.label))}</span>${action.id==='show'?'<span class="tray-arrow">↗</span>':''}</button>`).join('');}
+$('#tray-items').addEventListener('click',async event=>{const action=event.target.closest('[data-tray-action]');if(!action)return;try{await api.trayAction(action.dataset.trayAction);}catch(error){$('#tray-error').textContent=error.message;$('#tray-error').hidden=false;}});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'){api.hide();return;}const buttons=[...document.querySelectorAll('[role=menuitem]')],index=buttons.indexOf(document.activeElement);if(['ArrowDown','ArrowUp','Home','End','Tab'].includes(event.key)){event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:(index+(event.key==='ArrowUp'||event.key==='Tab'&&event.shiftKey?-1:1)+buttons.length)%buttons.length;buttons[next]?.focus();}});
+api.onState(value=>{const active=document.activeElement?.dataset.trayAction;state=value;render();if(active)document.querySelector(`[data-tray-action="${active}"]`)?.focus();});api.onTrayMenuOpen(()=>document.querySelector('[role=menuitem]')?.focus());render();document.querySelector('[role=menuitem]')?.focus();

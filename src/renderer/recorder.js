@@ -9,7 +9,7 @@ let settings, mic = true, recorder, capture, micStream, canvasStream, id, chunks
 let busy = false, startedAt = 0, pausedAt = 0, pausedDuration = 0, writeError = null, timerInterval, paintInterval;
 let audioMode='microphone', microphoneId='', audioContext, mixedAudio, audioRecorder, audioInterval, audioIndex=0, audioChunks=Promise.resolve(), audioStops=[];
 let preferenceStamp='';
-let importedFonts=[],screenshotActive=false;
+let importedFonts=[],screenshotActive=false,displayCaptureContainsShark=false;
 let annotations = { tool: 'pointer', color: '#edc78d', size: 3, shapes: [], draft: null };
 const tools = [['pointer', 'Ratón · interactuar con la pantalla'], ['select','Seleccionar y mover'], ['pen', 'Lápiz libre'], ['arrow', 'Flecha'], ['line', 'Línea'], ['rect', 'Rectángulo · Shift para cuadrado'], ['ellipse', 'Círculo'], ['triangle', 'Triángulo'], ['text', 'Texto'], ['eraser', 'Borrar anotación']];
 const colors = [['cream', '#edc78d', 'Arena'], ['red', '#ef897d', 'Coral'], ['blue', '#83b9e8', 'Azul'], ['green', '#a6c59b', 'Verde'], ['white', '#f1ede4', 'Blanco']];
@@ -44,7 +44,7 @@ function cleanup() {
   video.srcObject = null; capture = micStream = canvasStream = recorder = null; id = null;screenshotActive=false;
   busy = false; pausedAt = pausedDuration = 0; update();
 }
-function paint() { if (video.readyState < 2) return; context.drawImage(video, 0, 0, canvas.width, canvas.height); paintAnnotations(context, annotations, canvas.width, canvas.height); }
+function paint() { if (video.readyState < 2) return; context.drawImage(video, 0, 0, canvas.width, canvas.height); if(!displayCaptureContainsShark)paintAnnotations(context, annotations, canvas.width, canvas.height); }
 function startAudioSegment(){
   if(!mixedAudio?.getAudioTracks().length)return;
   const index=audioIndex++,segment=new MediaRecorder(mixedAudio,{mimeType:'audio/webm;codecs=opus',audioBitsPerSecond:64000});audioRecorder=segment;
@@ -182,6 +182,6 @@ document.addEventListener('keydown', event => {
 api.onStop(()=>screenshotActive?takeScreenshot():stop()); api.onStart(start);
 api.onPause(()=>$('#record-options').click());installFeedback(api);
 api.onAnnotations(value => { const changed = ['tool','color','size','textFont','textSize','bold','selected'].some(key=>value[key]!==annotations[key]); annotations = value; if (changed && (recorder||screenshotActive)) renderTools(); });
-function syncPreferences(value){applyState(value);const fontsChanged=JSON.stringify(importedFonts)!==JSON.stringify(value.fonts||[]);importedFonts=value.fonts||[];if(fontsChanged)syncFonts(importedFonts).then(()=>{if(recorder||screenshotActive)renderTools();});const stamp=JSON.stringify(value.settings);if(stamp!==preferenceStamp&&!busy&&!recorder&&!screenshotActive){preferenceStamp=stamp;settings={...value.settings};audioMode=settings.audioMode;microphoneId=settings.microphoneId;update();}}
+function syncPreferences(value){displayCaptureContainsShark=Boolean(value.displayCaptureContainsShark);applyState(value);const fontsChanged=JSON.stringify(importedFonts)!==JSON.stringify(value.fonts||[]);importedFonts=value.fonts||[];if(fontsChanged)syncFonts(importedFonts).then(()=>{if(recorder||screenshotActive)renderTools();});const stamp=JSON.stringify(value.settings);if(stamp!==preferenceStamp&&!busy&&!recorder&&!screenshotActive){preferenceStamp=stamp;settings={...value.settings};audioMode=settings.audioMode;microphoneId=settings.microphoneId;update();}}
 api.onState(syncPreferences);
 api.state().then(value => {syncPreferences(value);note('Pulsa Grabar para empezar');}).catch(error => note(error.message, true));

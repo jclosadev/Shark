@@ -1,7 +1,7 @@
 {
   "name": "shark-desktop",
   "productName": "Shark",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Portapapeles y grabador de pantalla para Windows.",
   "private": true,
   "main": "src/main.cjs",

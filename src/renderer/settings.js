@@ -15,6 +15,7 @@ const sections=[
  ['appearance','Tema','Paletas inspiradas en temas de editores. Se aplican a toda la aplicación.','select',state.themes.map(theme=>[theme.id,theme.name])],
  ['accent','Color de acento','El color de botones, foco y selección.','select',options(['sand','Arena'],['blue','Azul'],['white','Blanco'])],
  ['uiScale','Escala de interfaz','Tamaño de los paneles y sus controles.','select',options([.9,'90 %'],[1,'100 %'],[1.1,'110 %'],[1.2,'120 %'])],
+ ['launcherScale','Tamaño de la aleta','Amplía la aleta y sus opciones sin cambiar el tamaño de los paneles.','select',options([1,'100 %'],[1.25,'125 %'],[1.5,'150 %'],[1.75,'175 %'],[2,'200 %'])],
  ['animations','Animaciones','Despliegue de la aleta y transiciones.','bool'],
  ['launcherOpacity','Opacidad de la aleta','Mantén el escritorio visible detrás.','range',[.4,1,.05]],
  ['customFonts','Fuentes de texto','Las fuentes importadas solo se usan dentro de Shark.','fonts']
@@ -105,7 +106,7 @@ function render(){
 function status(message,error=false){$('#settings-status').textContent=message;$('#settings-status').classList.toggle('error',error);}
 async function save(value){status('Guardando…');saveQueue=saveQueue.catch(()=>{}).then(async()=>{try{state=await api.settings(value);status('Cambios guardados');}catch(error){status(error.message,true);render();}});return saveQueue;}
 document.addEventListener('input',event=>{if(event.target.id==='settings-search'){query=event.target.value;render();}if(event.target.type==='range')event.target.nextElementSibling.textContent=Math.round(event.target.value*100)+' %';});
-document.addEventListener('change',event=>{const key=event.target.dataset.field;if(!key)return;const value=['range'].includes(event.target.type)||['frameRate','videoBitrate','audioBitrate','maxHistory','previewLines','uiScale'].includes(key)?Number(event.target.value):event.target.value;save({[key]:value});});
+document.addEventListener('change',event=>{const key=event.target.dataset.field;if(!key)return;const value=['range'].includes(event.target.type)||['frameRate','videoBitrate','audioBitrate','maxHistory','previewLines','uiScale','launcherScale'].includes(key)?Number(event.target.value):event.target.value;save({[key]:value});});
 document.addEventListener('click',async event=>{const button=event.target.closest('button');if(!button)return;
  if(button.dataset.fontRemove){try{await api.removeFont(button.dataset.fontRemove);status('Fuente eliminada');}catch(error){status(error.message,true);}return;}
  if(button.dataset.section){section=button.dataset.section;if(query)scope='section';capturing=null;render();if(section==='storage'&&!storage){storage=await api.storageInfo();render();}return;}
