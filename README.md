@@ -1,10 +1,12 @@
-# Shark · 0.9
+# Shark · 0.10
 
-La aleta y sus opciones comparten una sola superficie, con animaciones de apertura y cierre. Cada función tiene un icono y su nombre integrado; no hay etiquetas flotantes ni efectos al pasar el ratón sobre la aleta. El menú se despliega hacia el lado que tiene espacio.
+La aleta despliega cinco botones ovalados alrededor del logo, con nombres integrados y separación uniforme. Al pasar el ratón, la aleta se mueve suavemente y los botones resaltan. El menú admite apertura hacia ambos lados y respeta el ajuste de animaciones.
 
-Configuración conserva su barra lateral y renueva la jerarquía de títulos, textos y secciones. Apariencia ofrece seis temas oscuros con tarjetas de previsualización, los temas anteriores en Más temas y un fondo personalizado con ajuste de contraste. Los cambios se guardan automáticamente. En Grabaciones, el encabezado Transcripción se alinea a la izquierda.
+Portapapeles comparte tamaños de texto e iconos con Configuración. Los títulos de Portapapeles y Fijados se alinean a la izquierda. Se mantienen la copia con un clic, el arrastre, las previsualizaciones y el borrado con opción de deshacer.
 
-Portapapeles centra su título y muestra espacio ocupado, Local y número de elementos en el pie. Grabaciones concentra resolución y FPS dentro del reproductor y presenta el peso del vídeo y el total en disco. El botón **Arrastrar al proveedor de IA** entrega el vídeo sin audio y la transcripción en TXT.
+Actualizaciones coloca primero la versión disponible, las novedades y la descarga. Muestra porcentaje, cantidad transferida y velocidad, con animación de progreso. Al pulsar Actualizar y reiniciar, Shark conserva las novedades, aplica la actualización en silencio y vuelve a abrirse con el resumen de cambios.
+
+El instalador **Shark-Setup** tiene interfaz propia: logo, elección de carpeta, progreso y bienvenida. El asistente inicial conserva los tres pasos visibles de idioma y aspecto, transcripciones y audio. El paquete **Shark-Update** lo utiliza el actualizador interno; para instalar manualmente usa **Shark-Setup**.
 
 Shark se muestra en los recortes de Windows y en las capturas del escritorio: sus ventanas y anotaciones ya no usan exclusión de captura. Para mostrar la aleta y las anotaciones sobre otras aplicaciones en Discord, comparte **la pantalla completa**; compartir una ventana individual muestra esa ventana.
 
@@ -43,11 +45,11 @@ Guardar cambios en la interfaz la recarga automáticamente. Los cambios en los m
 
 ## Actualizaciones de la aplicación
 
-La edición **Shark Setup** se instala para el usuario de Windows y usa `electron-updater` contra las Releases de [jclosadev/Shark](https://github.com/jclosadev/Shark). Desde Configuración → Actualizaciones se puede buscar, descargar e instalar una nueva versión; se puede activar la búsqueda al iniciar y la descarga automática. El reinicio para instalar es manual y espera a que terminen grabaciones y transcripciones.
+La edición **Shark Setup** se instala para el usuario de Windows y usa `electron-updater` contra las Releases de [jclosadev/Shark](https://github.com/jclosadev/Shark). Desde Configuración → Actualizaciones se puede buscar, descargar e instalar una nueva versión; se puede activar la búsqueda al iniciar y la descarga automática. El usuario inicia el reinicio con Actualizar y reiniciar; la instalación posterior es silenciosa y espera a que terminen grabaciones y transcripciones. El logo y una animación anuncian el reinicio, y al volver se muestran las novedades.
 
 El portable sigue disponible, con actualización manual. Para actualizar desde la propia app, instala la edición Setup. La actualización conserva la carpeta de datos y preferencias.
 
-Para distribuir una versión nueva, actualiza la versión del proyecto, confirma el código y sube una etiqueta `vX.Y.Z`. GitHub Actions ejecuta las comprobaciones, construye los paquetes y publica el instalador, el portable, `latest.yml` y los mapas diferenciales. Las compilaciones de distribución siguen siendo necesarias una vez por versión; las realiza GitHub, no el usuario final.
+Para distribuir una versión nueva, actualiza la versión del proyecto, confirma el código y sube una etiqueta `vX.Y.Z`. GitHub Actions ejecuta las comprobaciones, construye los paquetes y publica el instalador personalizado, el paquete interno de actualización, el portable, `latest.yml` y el mapa diferencial del paquete de actualización. Las compilaciones de distribución siguen siendo necesarias una vez por versión; las realiza GitHub, no el usuario final.
 
 ## Configuración y controles
 

@@ -1,4 +1,4 @@
-import {icon,filledIcon,escapeHTML as esc} from './icons.js';
+import {fin,icon,filledIcon,escapeHTML as esc} from './icons.js';
 import {applyState,t} from './locale.js';
 import {installFeedback} from './experience.js';
 const api=window.shark,$=s=>document.querySelector(s);
@@ -69,12 +69,12 @@ const sections=[
  ['dataFolder','Abrir carpeta de datos','El historial está sin cifrar; la clave de Groq, cifrada aparte.','action','open-data'],
  ['clearHistory','Vaciar copias sin fijar','Conserva las grabaciones, los fijados y los archivos originales.','action','clear-history']
  ]},
- {id:'updates',title:'Actualizaciones',symbol:'update',description:'Recibe nuevas versiones sin recompilar en tu equipo.',fields:[
+ {id:'updates',title:'Actualizaciones',symbol:'update',description:'Tu versión, las novedades y el progreso, en un solo lugar.',fields:[
+ ['updateStatus','Tu versión de Shark','Busca novedades y actualiza desde aquí.','updates'],
  ['updateRepository','Repositorio de GitHub','Origen de las Releases: propietario/nombre.','input'],
  ['autoCheckUpdates','Buscar al iniciar','Comprueba nuevas versiones al abrir Shark instalado.','bool'],
  ['autoDownloadUpdates','Descargar automáticamente','La instalación y el reinicio siguen siendo manuales.','bool'],
- ['allowPrerelease','Incluir versiones preliminares','Activa versiones de prueba publicadas en GitHub.','bool'],
- ['updateStatus','Estado de actualización','La actualización automática usa la edición instalada de Shark.','updates']
+ ['allowPrerelease','Incluir versiones preliminares','Activa versiones de prueba publicadas en GitHub.','bool']
  ]}
 ];
 const normalize=value=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
@@ -95,7 +95,10 @@ function control(field){const[key,label,,type,data]=field,value=state.settings[k
  if(type==='device')return `<div class="settings-device"><select data-field="microphoneId" aria-label="Micrófono"><option value="">Micrófono predeterminado</option>${value&&!devices.some(d=>d.deviceId===value)?`<option selected value="${esc(value)}">Micrófono guardado</option>`:''}${devices.map(d=>`<option value="${esc(d.deviceId)}" ${value===d.deviceId?'selected':''}>${esc(d.label)}</option>`).join('')}</select><button class="text-button" data-action="detect-devices">Detectar micrófonos</button></div>`;
  if(type==='credential')return `<div class="settings-credential"><input id="settings-key" type="password" autocomplete="off" placeholder="${state.hasGroqKey?'API key guardada':'gsk_…'}" aria-label="API key de Groq"><div><button data-action="save-key" class="small-button">Guardar</button><button data-action="verify-key" class="small-button">Comprobar clave</button><button data-action="remove-key" class="text-button">Eliminar</button><button data-action="groq-help" class="text-button">Obtener clave</button></div></div>`;
  if(type==='storage')return `<div class="storage-meter"><strong>${storage?bytes(storage.mediaBytes+storage.historyBytes):'…'}</strong><span>${storage?`${storage.count} elementos · medios ${bytes(storage.mediaBytes)}`:''}</span><button data-action="refresh-storage" class="text-button">Actualizar</button></div>`;
- if(type==='updates'){const update=state.updates;return `<div class="update-state"><span>${esc(update.message||'Modo de desarrollo: usa npm run dev para recarga automática.')}</span>${update.percent!==undefined?`<progress max="100" value="${update.percent}"></progress>`:''}<div><button data-action="check-updates" class="small-button">Buscar actualizaciones</button>${update.status==='available'?'<button data-action="download-update" class="small-button primary">Descargar</button>':''}${update.status==='downloaded'?'<button data-action="install-update" class="small-button primary">Instalar y reiniciar</button>':''}</div><small>${state.development?'Los cambios locales se recargan con npm run dev.':'Las actualizaciones se distribuyen desde las Releases de GitHub.'}</small></div>`;}
+ if(type==='updates'){
+  const u=state.updates,loading=['checking','downloading','installing'].includes(u.status),ready=u.status==='downloaded',available=u.status==='available'||u.status==='error'&&u.nextVersion;
+  return `<div class="update-state"><div class="update-summary"><span class="update-brand ${loading?'is-active':''}">${fin}</span><div><strong>${u.nextVersion?'Shark '+esc(u.nextVersion):'Shark '+esc(state.version)}</strong><p>${esc(u.message||'Las actualizaciones están disponibles en la edición instalada.')}</p><span class="update-current-version">Versión instalada · ${esc(state.version)}</span></div>${ready?'<span class="update-ready">Lista</span>':''}</div>${u.status==='downloading'?'<div class="update-progress" role="progressbar" aria-label="Descargando actualización" aria-valuemin="0" aria-valuemax="100"><div class="update-progress-track"><span id="update-progress-fill"></span></div><div class="update-progress-caption"><strong id="update-percent"></strong><span id="update-transfer"></span></div></div>':''}${u.status==='checking'?'<div class="update-indeterminate" aria-label="Buscando actualizaciones"></div>':''}${u.releaseNotes?'<section class="update-notes"><h3>Novedades de esta versión</h3><div>'+esc(u.releaseNotes)+'</div></section>':''}<div class="update-buttons"><button data-action="check-updates" class="small-button" ${loading?'disabled':''}>${icon('update')}Buscar actualizaciones</button>${available?'<button data-action="download-update" class="small-button primary">'+icon('download')+'Descargar '+esc(u.nextVersion)+'</button>':''}${ready?'<button data-action="install-update" class="small-button primary">'+icon('update')+'Actualizar y reiniciar</button>':''}</div><small>${state.development?'La actualización automática está disponible en Shark instalado.':'La actualización conserva tu portapapeles y tus preferencias.'}</small></div>`;
+ }
  return '';
 }
 function render(){
@@ -109,9 +112,11 @@ function render(){
  document.querySelectorAll('[data-theme-choice]').forEach(button=>{const palette=state.themes.find(theme=>theme.id===button.dataset.themeChoice).palette;for(const key of ['bg','surface','accent','ink'])button.style.setProperty('--preview-'+key,palette[key]);});
  $('.theme-extras')?.addEventListener('toggle',event=>{extraThemesOpen=event.target.open;});
  if(focusedTheme)document.querySelector('[data-theme-choice="'+focusedTheme+'"]')?.focus({preventScroll:true});
+ updateProgress();document.querySelector('#update-install-screen')?.remove();if(state.updates.status==='installing'){const screen=document.createElement('div');screen.id='update-install-screen';screen.innerHTML=fin+'<h1>Actualizando Shark</h1><p>Todo estará listo en unos instantes.</p><div class="update-indeterminate"></div><span>Shark volverá a abrirse automáticamente.</span>';document.body.append(screen);}
  $('#settings-version').textContent=`Shark ${state.version} · ${state.development?'Desarrollo':'Windows'}`;
  if(focused){const el=document.querySelector(`[data-field="${focused}"]`);if(el){el.focus();try{el.setSelectionRange(selection,selection);}catch{}}}
 }
+function updateProgress(){const u=state.updates,progress=document.querySelector('.update-progress');if(!progress)return;const percent=Math.max(0,Math.min(100,u.percent||0));document.querySelector('.update-summary p').textContent=u.message||'';progress.setAttribute('aria-valuenow',percent.toFixed(1));$('#update-progress-fill').style.width=percent+'%';$('#update-percent').textContent=Math.floor(percent)+' %';$('#update-transfer').textContent=u.total?bytes(u.transferred||0)+' / '+bytes(u.total)+(u.bytesPerSecond?' · '+bytes(u.bytesPerSecond)+'/s':''):'';}
 function status(message,error=false){$('#settings-status').textContent=message;$('#settings-status').classList.toggle('error',error);}
 async function save(value){status('Guardando…');saveQueue=saveQueue.catch(()=>{}).then(async()=>{try{state=await api.settings(value);status('Cambios guardados');}catch(error){status(error.message,true);render();}});return saveQueue;}
 document.addEventListener('input',event=>{if(event.target.id==='settings-search'){query=event.target.value;render();}if(event.target.type==='range')event.target.nextElementSibling.textContent=Math.round(event.target.value*100)+' %';});
@@ -155,4 +160,4 @@ document.addEventListener('keydown',event=>{
 });
 window.addEventListener('blur',()=>{if(capturing){capturing=null;api.shortcutCapture(false);render();}});
 $('#settings-back').innerHTML=`${icon('arrow')}Volver a la aplicación`;$('#settings-close').innerHTML=icon('close');$('#settings-search-label').insertAdjacentHTML('afterbegin',icon('search'));
-api.onState(value=>{state=value;render();});installFeedback(api);render();
+api.onState(value=>{const progressOnly=value.updates.status==='downloading'&&state.updates.status==='downloading'&&document.querySelector('.update-progress')&&JSON.stringify(value.settings)===JSON.stringify(state.settings);state=value;if(progressOnly)updateProgress();else render();});installFeedback(api);render();

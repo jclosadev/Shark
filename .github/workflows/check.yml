@@ -18,6 +18,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
+      - run: npm run smoke:installer
       - run: npm run dist
       - uses: actions/upload-artifact@v4
         with:

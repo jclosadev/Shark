@@ -1,7 +1,7 @@
 {
   "name": "shark-desktop",
   "productName": "Shark",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Portapapeles y grabador de pantalla para Windows.",
   "private": true,
   "main": "src/main.cjs",
@@ -15,7 +15,8 @@
     "smoke": "electron . --smoke-test",
     "icon": "electron scripts/make-icon.cjs",
     "dist": "node scripts/build.cjs",
-    "smoke:desktop": "electron . --smoke-test --desktop-capture-test"
+    "smoke:desktop": "electron . --smoke-test --desktop-capture-test",
+    "smoke:installer": "node scripts/installer-smoke.cjs"
   },
   "devDependencies": {
     "electron": "45.5.0",
@@ -45,11 +46,11 @@
     },
     "artifactName": "Shark-${version}-${arch}.${ext}",
     "nsis": {
-      "oneClick": false,
+      "oneClick": true,
       "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
       "deleteAppDataOnUninstall": false,
-      "artifactName": "Shark-Setup-${version}-${arch}.${ext}"
+      "artifactName": "Shark-Update-${version}-${arch}.${ext}",
+      "runAfterFinish": false
     },
     "portable": {
       "artifactName": "Shark-Portable-${version}-${arch}.${ext}"

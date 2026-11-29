@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld('shark', {
   saveCredentials:key=>invoke('save-credentials',key),
   storageInfo:()=>invoke('storage-info'),
   openDataFolder:()=>invoke('open-data-folder'),
+  dismissNews:show=>invoke('dismiss-news',show),
   checkUpdates:()=>invoke('check-updates'),
   downloadUpdate:()=>invoke('download-update'),
   installUpdate:()=>invoke('install-update'),

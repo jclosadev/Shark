@@ -19,6 +19,9 @@ const { preferences, isCredentialText } = require('./preferences.cjs');
 const { KeyVault, GroqTranscriber } = require('./groq.cjs');
 const { ShortcutManager } = require('./shortcuts.cjs');
 const { UpdateService } = require('./updates.cjs');
+const {ReleaseState}=require('./release-state.cjs');
+const bundledNews=require('../assets/release-notes.json');
+let releaseState,welcomeWindow;
 const updateSource = require('../assets/update-source.json');
 const board = new AnnotationBoard();
 
@@ -57,7 +60,7 @@ function broadcast() {
   for (const win of windows) if (!win.isDestroyed()) win.webContents.send('state-changed', value);
   return value;
 }
-function snapshot() { return { ...library.snapshot(),palette:paletteFor(library.settings,library.settings.appearance==='system'?(nativeTheme.shouldUseDarkColors?'dark':'light'):library.settings.appearance),effectiveLauncherScale,displayCaptureContainsShark:!smoke||smokeDesktopCapture,trayActions:TRAY_ACTIONS,capturingScreenshot:Boolean(screenshotSession), fonts:fontLibrary?.snapshot()||[],themes:THEMES,hasGroqKey: Boolean(vault?.key), effectiveAppearance: library.settings.appearance === 'system' ? nativeTheme.shouldUseDarkColors ? 'dark' : 'light' : library.settings.appearance, shortcuts, recording: Boolean(recording), recordingInfo: recording ? { startedAt: recording.startedAt, pausedAt: recording.pausedAt, pausedDuration: recording.pausedDuration, stage: recording.stage, bytes: recording.bytes, hidden: controlsHidden } : null, updates: updateService?.state || {}, updateRepository: library.settings.updateRepository || updateSource.repository, development: !app.isPackaged, version: app.getVersion() }; }
+function snapshot() { return { ...library.snapshot(),releaseNews:releaseState?.news(app.getVersion(),bundledNews.notes),palette:paletteFor(library.settings,library.settings.appearance==='system'?(nativeTheme.shouldUseDarkColors?'dark':'light'):library.settings.appearance),effectiveLauncherScale,displayCaptureContainsShark:!smoke||smokeDesktopCapture,trayActions:TRAY_ACTIONS,capturingScreenshot:Boolean(screenshotSession), fonts:fontLibrary?.snapshot()||[],themes:THEMES,hasGroqKey: Boolean(vault?.key), effectiveAppearance: library.settings.appearance === 'system' ? nativeTheme.shouldUseDarkColors ? 'dark' : 'light' : library.settings.appearance, shortcuts, recording: Boolean(recording), recordingInfo: recording ? { startedAt: recording.startedAt, pausedAt: recording.pausedAt, pausedDuration: recording.pausedDuration, stage: recording.stage, bytes: recording.bytes, hidden: controlsHidden } : null, updates: updateService?.state || {}, updateRepository: library.settings.updateRepository || updateSource.repository, development: !app.isPackaged, version: app.getVersion() }; }
 function cue(name) {
   const settings=library.settings;if(smoke||!settings.soundEffects||recording&&!settings.soundsWhileRecording)return false;
   if(name==='click'&&!settings.navigationSounds||name!=='click'&&!settings.recordingSounds)return false;
@@ -74,6 +77,10 @@ async function openSettings(){
   if(settingsWindow&&!settingsWindow.isDestroyed()){settingsWindow.show();settingsWindow.focus();return;}
   settingsWindow=new BrowserWindow({width:980,height:710,minWidth:820,minHeight:570,title:'Shark · Configuración',frame:false,show:false,backgroundColor:'#111110',webPreferences});
   protect(settingsWindow);settingsWindow.setContentProtection(false);settingsWindow.on('hide',finishShortcutCapture);settingsWindow.on('closed',()=>{finishShortcutCapture();settingsWindow=null;});await settingsWindow.loadURL('shark://app/settings.html');settingsWindow.show();
+}
+async function openWelcome(){
+ if(welcomeWindow&&!welcomeWindow.isDestroyed()){welcomeWindow.show();return;}
+ welcomeWindow=new BrowserWindow({width:640,height:660,minWidth:540,minHeight:550,frame:false,show:false,title:'Shark · Novedades',backgroundColor:'#171918',webPreferences});protect(welcomeWindow);welcomeWindow.on('closed',()=>{welcomeWindow=null;});await welcomeWindow.loadURL('shark://app/welcome.html');welcomeWindow.show();
 }
 async function openTrayMenu(){
   if(!trayMenuWindow||trayMenuWindow.isDestroyed()){
@@ -92,7 +99,7 @@ function hideRecording(){if(!recording)return;board.configure({tool:'pointer'});
 function toggleRecordingControls(){if(!recorderWindow)return openRecorder(false);if(recording&&recorderWindow.isVisible())hideRecording();else{controlsHidden=false;recorderWindow.show();recorderWindow.focus();broadcast();}}
 async function openSetup() {
   if (setupWindow && !setupWindow.isDestroyed()) { setupWindow.show(); setupWindow.focus(); return; }
-  setupWindow = new BrowserWindow({ width: 470, height: 620, minWidth: 440, minHeight: 590, title: 'Shark · Configuración', frame: false, show: false, backgroundColor: '#151514', webPreferences });
+  setupWindow = new BrowserWindow({ width: 790, height: 680, minWidth: 740, minHeight: 600, title: 'Shark · Configuración', frame: false, show: false, backgroundColor: '#151514', webPreferences });
   protect(setupWindow); setupWindow.setContentProtection(false); setupWindow.on('closed', () => { setupWindow = null; });
   await setupWindow.loadURL('shark://app/setup.html'); setupWindow.show();
 }
@@ -395,13 +402,14 @@ function registerIPC() {
   register('save-credentials',async(_event,key)=>{await vault.set(key);return broadcast();});
   register('storage-info',async()=>{const entries=await fs.readdir(library.media,{withFileTypes:true});const sizes=await Promise.all(entries.filter(e=>e.isFile()).map(async e=>{const info=await fs.stat(path.join(library.media,e.name)).catch(()=>null);return info?.size||0;}));const json=await fs.stat(library.file).catch(()=>null);return {mediaBytes:sizes.reduce((a,b)=>a+b,0),historyBytes:json?.size||0,count:library.items.length};});
   register('open-data-folder',()=>shell.openPath(library.root));
+  register('dismiss-news',async(event,show)=>{if(event.sender!==welcomeWindow?.webContents)throw new Error('Ventana no válida.');await releaseState.seen(app.getVersion());welcomeWindow.close();if(show)toggleMain();return true;});
   register('check-updates',()=>updateService.check());register('download-update',()=>updateService.download());register('install-update',()=>updateService.install());
   register('open-groq-help', () => shell.openExternal('https://console.groq.com/keys'));
   register('verify-groq', (_event, key) => { if (typeof key !== 'string' || key.length > 512 || /\s/.test(key)) throw new Error('Clave no válida.'); return groq.verify(key); });
   register('setup-complete', async (_event, value, key) => {
     const next = preferences(value);
     if (key !== undefined && key !== null) await vault.set(key);
-    await savePreferences(next);library.settings.setupComplete=true;await library.save();broadcast();const completedWindow=setupWindow;setTimeout(()=>{if(completedWindow&&!completedWindow.isDestroyed())completedWindow.close();},75);launcherWindow?.showInactive();return true;
+    await savePreferences(next);library.settings.setupComplete=true;await library.save();await releaseState.seen(app.getVersion());broadcast();const completedWindow=setupWindow;setTimeout(()=>{if(completedWindow&&!completedWindow.isDestroyed())completedWindow.close();},75);launcherWindow?.showInactive();return true;
   });
   register('transcribe', (_event, id) => { checkedItem(id); transcribeRecording(id).catch(console.error); return true; });
   register('copy-transcript', async (_event, id) => { const item = checkedItem(id); if (!item.transcript) throw new Error('Todavía no hay transcripción.'); await clipboard.writeText(item.transcript); return true; });
@@ -604,6 +612,7 @@ else {
   app.whenReady().then(async () => {
     library = new Library(app.getPath('userData'));
     await library.load();
+    releaseState=new ReleaseState(app.getPath('userData'));await releaseState.load();
     shareService=new ShareService(library,()=>{if(launcherWindow)broadcast();});
     fontLibrary=new FontLibrary(app.getPath('userData'));await fontLibrary.load();registerFonts(fontLibrary.snapshot());
     vault = new KeyVault(app.getPath('userData'), safeStorage); await vault.load();
@@ -613,7 +622,7 @@ else {
     protocol.handle('shark', request => {
       const url = new URL(request.url);
       if (url.hostname === 'app') {
-        const allowed = new Set(['index.html', 'launcher.html', 'overlay.html', 'recorder.html', 'setup.html', 'settings.html','settings.js','recordings.html', 'setup.js', 'recordings.js', 'locale.js', 'fonts.js','player.js','experience.js','styles.css', 'app.js', 'launcher.js', 'overlay.js', 'drawing.js', 'recorder.js', 'icons.js','tray-menu.html','tray-menu.js']);
+        const allowed = new Set(['index.html', 'launcher.html', 'overlay.html', 'recorder.html', 'setup.html', 'settings.html','settings.js','recordings.html', 'setup.js', 'recordings.js', 'locale.js', 'fonts.js','player.js','experience.js','styles.css', 'app.js', 'launcher.js', 'overlay.js', 'drawing.js', 'recorder.js', 'icons.js','tray-menu.html','tray-menu.js','welcome.html','welcome.js']);
         const file = url.pathname.slice(1);
         if(file.startsWith('user-fonts/')){const font=fontLibrary.get(file.slice('user-fonts/'.length));return font?net.fetch(pathToFileURL(font.path).href):new Response('Not found',{status:404});}
         if (file === 'fonts/Manrope.ttf') return net.fetch(pathToFileURL(path.join(root, 'assets', 'fonts', 'Manrope.ttf')).href);
@@ -645,7 +654,7 @@ else {
     registerIPC();
     shortcutManager=new ShortcutManager(globalShortcut,{library:toggleMain,recorder:()=>openRecorder(false).catch(console.error),stop:()=>recorderWindow?.webContents.send('stop-recording'),controls:toggleRecordingControls,pause:()=>recorderWindow?.webContents.send('toggle-pause'),clipboard:()=>showPanel(),recordings:()=>openRecordings(),settings:()=>openSettings()},smoke);
     shortcuts=shortcutManager.install(library.settings.shortcuts,false);
-    updateService=new UpdateService({packaged:app.isPackaged,portable:Boolean(process.env.PORTABLE_EXECUTABLE_FILE),factory:options=>new(require('electron-updater').NsisUpdater)(options),changed:()=>{if(launcherWindow)broadcast();},version:app.getVersion(),busy:()=>Boolean(recording)||Boolean(screenshotSession)||transcriptionJobs.size>0||shareService.jobs.size>0});
+    updateService=new UpdateService({packaged:app.isPackaged,portable:Boolean(process.env.PORTABLE_EXECUTABLE_FILE),factory:options=>new(require('electron-updater').NsisUpdater)(options),changed:()=>{if(launcherWindow)broadcast();},version:app.getVersion(),beforeInstall:async info=>{await releaseState.prepare(info);await openSettings();},busy:()=>Boolean(recording)||Boolean(screenshotSession)||transcriptionJobs.size>0||shareService.jobs.size>0});
     updateService.configure(library.settings,updateSource.repository);
     if (!smoke) {
       tray = new Tray(path.join(root,'assets','icon.ico'));
@@ -656,9 +665,10 @@ else {
     await createMain();
     await createLauncher();
     if (!library.settings.setupComplete) await openSetup();
+    else if(!smoke&&app.isPackaged&&releaseState.shouldShow(app.getVersion(),true))await openWelcome();
     if(process.env.SHARK_DEV_MODE==='1'&&!smoke&&!app.isPackaged){const stopWatch=require('./dev-reload.cjs').watchRenderer(path.join(__dirname,'renderer'),()=>Boolean(recording||screenshotSession),()=>{for(const win of windows)if(!win.isDestroyed())win.webContents.reloadIgnoringCache();});app.on('will-quit',stopWatch);}
     if(!smoke&&app.isPackaged&&library.settings.autoCheckUpdates)setTimeout(()=>updateService.check().catch(()=>{}),6000);
-    if (smoke) await require('../scripts/smoke.cjs')({ app, mainWindow, launcherWindow, library,fontLibrary,shareService,useDesktopCapture:value=>{if(recording||screenshotSession)throw new Error('Termina la captura activa.');smokeDesktopCapture=value;broadcast();},openTrayMenu,getTrayMenu:()=>trayMenuWindow, openRecorder, showPanel, openSetup,openSettings,getSettings:()=>settingsWindow, getSetup: () => setupWindow, getRecordings: () => recordingsWindow, getRecorder: () => recorderWindow, getOverlay: () => overlayWindow, board, broadcast, root });
+    if (smoke) await require('../scripts/smoke.cjs')({ app, mainWindow, launcherWindow, library,fontLibrary,shareService,updateService,releaseState,openWelcome,getWelcome:()=>welcomeWindow,useDesktopCapture:value=>{if(recording||screenshotSession)throw new Error('Termina la captura activa.');smokeDesktopCapture=value;broadcast();},openTrayMenu,getTrayMenu:()=>trayMenuWindow, openRecorder, showPanel, openSetup,openSettings,getSettings:()=>settingsWindow, getSetup: () => setupWindow, getRecordings: () => recordingsWindow, getRecorder: () => recorderWindow, getOverlay: () => overlayWindow, board, broadcast, root });
     else pollTimer = setInterval(() => { if (library.settings.setupComplete) pollClipboard(); library.purgeDeleted().catch(console.error); }, 900);
   }).catch(error => { console.error(error); quitting = true; app.exit(1); });
 }
