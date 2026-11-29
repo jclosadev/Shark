@@ -4,7 +4,7 @@ import {installFeedback} from './experience.js';
 const api = window.shark, button = document.querySelector('#fin-button');
 const actions = document.querySelector('#launcher-actions');
 let expandedState=false,launcherScale=1,recordingState=false;
-function sizeLauncher(){const root=document.querySelector('#launcher');root.style.width=(expandedState?320:recordingState?168:80)+'px';root.style.height=(expandedState?296:84)+'px';root.style.transform=`scale(${launcherScale})`;}
+function sizeLauncher(){const root=document.querySelector('#launcher');root.style.width=(expandedState?272:recordingState?168:80)+'px';root.style.height=(expandedState?296:84)+'px';root.style.transform=`scale(${launcherScale})`;}
 button.innerHTML = fin + '<span class="live-dot" hidden></span>';
 const clock=document.createElement('button');clock.id='launcher-clock';clock.className='launcher-clock';clock.hidden=true;clock.title='Mostrar controles de grabación';clock.setAttribute('aria-label','Mostrar controles de grabación');document.querySelector('#launcher').append(clock);clock.addEventListener('click',()=>api.openRecorder());
 actions.innerHTML = [['record', 'video', 'Grabar'], ['clipboard', 'clipboard', 'Portapapeles'], ['recordings', 'play', 'Grabaciones'], ['pinned', 'pin', 'Fijados'],['settings','settings','Configuración']].map(([id, symbol, name]) => `<button class="launcher-action ${id === 'record' ? 'record-action' : ''}" data-action="${id}" aria-label="${name}" >${filledIcon(symbol)}<span class="launcher-label">${name}</span></button>`).join('');

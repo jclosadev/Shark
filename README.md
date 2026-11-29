@@ -1,6 +1,8 @@
-# Shark · 0.10
+# Shark · 0.10.1
 
-La aleta despliega cinco botones ovalados alrededor del logo, con nombres integrados y separación uniforme. Al pasar el ratón, la aleta se mueve suavemente y los botones resaltan. El menú admite apertura hacia ambos lados y respeta el ajuste de animaciones.
+La aleta despliega cinco botones ovalados alrededor del logo, con nombres integrados y separación uniforme. Al pasar el ratón, la aleta se mueve suavemente y los botones resaltan. El arco se mantiene cerca del logo, centrado y con un hover suave y luminoso. Al plegarlo, las opciones se ocultan por completo. El menú admite apertura hacia ambos lados y respeta el ajuste de animaciones.
+
+Las ventanas se abren a la derecha de la aleta, centradas en vertical, también al volver a abrirlas después de mover el logo. Si no hay espacio a la derecha, se colocan al otro lado y dentro del monitor. Durante una grabación dejan libre el contador.
 
 Portapapeles comparte tamaños de texto e iconos con Configuración. Los títulos de Portapapeles y Fijados se alinean a la izquierda. Se mantienen la copia con un clic, el arrastre, las previsualizaciones y el borrado con opción de deshacer.
 

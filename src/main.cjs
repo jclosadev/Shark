@@ -12,7 +12,7 @@ const { AnnotationBoard,registerFonts } = require('./annotations.cjs');
 const { FontLibrary } = require('./fonts.cjs');
 const {ShareService}=require('./share.cjs');
 const {videoDimensions}=require('./video-quality.cjs');
-const {launcherAnchor,launcherLayout}=require('./launcher-layout.cjs');
+const {launcherAnchor,launcherLayout,panelLayout}=require('./launcher-layout.cjs');
 const {TRAY_ACTIONS}=require('./tray-actions.cjs');
 const {THEMES,paletteFor}=require('./themes.cjs');
 const { preferences, isCredentialText } = require('./preferences.cjs');
@@ -74,13 +74,13 @@ async function savePreferences(value){
   Object.assign(library.settings,next);await library.save();applyNativePreferences();return broadcast();
 }
 async function openSettings(){
-  if(settingsWindow&&!settingsWindow.isDestroyed()){settingsWindow.show();settingsWindow.focus();return;}
+  if(settingsWindow&&!settingsWindow.isDestroyed()){showBesideLauncher(settingsWindow);return;}
   settingsWindow=new BrowserWindow({width:980,height:710,minWidth:820,minHeight:570,title:'Shark · Configuración',frame:false,show:false,backgroundColor:'#111110',webPreferences});
-  protect(settingsWindow);settingsWindow.setContentProtection(false);settingsWindow.on('hide',finishShortcutCapture);settingsWindow.on('closed',()=>{finishShortcutCapture();settingsWindow=null;});await settingsWindow.loadURL('shark://app/settings.html');settingsWindow.show();
+  protect(settingsWindow);settingsWindow.setContentProtection(false);settingsWindow.on('hide',finishShortcutCapture);settingsWindow.on('closed',()=>{finishShortcutCapture();settingsWindow=null;});await settingsWindow.loadURL('shark://app/settings.html');showBesideLauncher(settingsWindow);
 }
 async function openWelcome(){
- if(welcomeWindow&&!welcomeWindow.isDestroyed()){welcomeWindow.show();return;}
- welcomeWindow=new BrowserWindow({width:640,height:660,minWidth:540,minHeight:550,frame:false,show:false,title:'Shark · Novedades',backgroundColor:'#171918',webPreferences});protect(welcomeWindow);welcomeWindow.on('closed',()=>{welcomeWindow=null;});await welcomeWindow.loadURL('shark://app/welcome.html');welcomeWindow.show();
+ if(welcomeWindow&&!welcomeWindow.isDestroyed()){showBesideLauncher(welcomeWindow);return;}
+ welcomeWindow=new BrowserWindow({width:640,height:660,minWidth:540,minHeight:550,frame:false,show:false,title:'Shark · Novedades',backgroundColor:'#171918',webPreferences});protect(welcomeWindow);welcomeWindow.on('closed',()=>{welcomeWindow=null;});await welcomeWindow.loadURL('shark://app/welcome.html');showBesideLauncher(welcomeWindow);
 }
 async function openTrayMenu(){
   if(!trayMenuWindow||trayMenuWindow.isDestroyed()){
@@ -96,18 +96,18 @@ async function openTrayMenu(){
 }
 function resizeLauncher(){if(launcherWindow&&!launcherWindow.isDestroyed())refreshLauncher();}
 function hideRecording(){if(!recording)return;board.configure({tool:'pointer'});sendAnnotations();recorderWindow?.hide();controlsHidden=true;launcherWindow.showInactive();resizeLauncher();broadcast();}
-function toggleRecordingControls(){if(!recorderWindow)return openRecorder(false);if(recording&&recorderWindow.isVisible())hideRecording();else{controlsHidden=false;recorderWindow.show();recorderWindow.focus();broadcast();}}
+function toggleRecordingControls(){if(!recorderWindow)return openRecorder(false);if(recording&&recorderWindow.isVisible())hideRecording();else{controlsHidden=false;showBesideLauncher(recorderWindow);broadcast();}}
 async function openSetup() {
-  if (setupWindow && !setupWindow.isDestroyed()) { setupWindow.show(); setupWindow.focus(); return; }
+  if (setupWindow && !setupWindow.isDestroyed()) { showBesideLauncher(setupWindow); return; }
   setupWindow = new BrowserWindow({ width: 790, height: 680, minWidth: 740, minHeight: 600, title: 'Shark · Configuración', frame: false, show: false, backgroundColor: '#151514', webPreferences });
   protect(setupWindow); setupWindow.setContentProtection(false); setupWindow.on('closed', () => { setupWindow = null; });
-  await setupWindow.loadURL('shark://app/setup.html'); setupWindow.show();
+  await setupWindow.loadURL('shark://app/setup.html'); showBesideLauncher(setupWindow);
 }
 async function openRecordings(id) {
-  if (recordingsWindow && !recordingsWindow.isDestroyed()) { recordingsWindow.show(); recordingsWindow.focus(); if (id) recordingsWindow.webContents.send('select-recording', id); return; }
+  if (recordingsWindow && !recordingsWindow.isDestroyed()) { showBesideLauncher(recordingsWindow); if (id) recordingsWindow.webContents.send('select-recording', id); return; }
   recordingsWindow = new BrowserWindow({ width: 940, height: 590, minWidth: 800, minHeight: 480, title: 'Shark · Grabaciones', frame: false, show: false, backgroundColor: '#151514', webPreferences });
   protect(recordingsWindow); recordingsWindow.setContentProtection(false); recordingsWindow.on('closed', () => { recordingsWindow = null; });
-  await recordingsWindow.loadURL('shark://app/recordings.html' + (id ? '?id=' + encodeURIComponent(id) : '')); recordingsWindow.show();
+  await recordingsWindow.loadURL('shark://app/recordings.html' + (id ? '?id=' + encodeURIComponent(id) : '')); showBesideLauncher(recordingsWindow);
 }
 async function transcribeRecording(id) {
   const item = library.get(id); if (!item || transcriptionJobs.has(id)) return;
@@ -180,6 +180,17 @@ function clampBounds(x, y, width, height) {
   return { x: Math.round(Math.max(area.x, Math.min(x, area.x + area.width - width))),
     y: Math.round(Math.max(area.y, Math.min(y, area.y + area.height - height))), width, height };
 }
+function showBesideLauncher(win){
+ if(win!==recorderWindow&&recorderWindow&&!recorderWindow.isDestroyed()&&recorderWindow.isVisible()&&!screenshotSession){if(recording)hideRecording();else recorderWindow.hide();}
+ if(launcherWindow&&!launcherWindow.isDestroyed()){
+  const anchor=launcherAnchor(launcherWindow.getBounds(),launcherExpanded,launcherLeft,effectiveLauncherScale);
+  const area=screen.getDisplayNearestPoint({x:Math.round(anchor.x+40*effectiveLauncherScale),y:Math.round(anchor.y+40*effectiveLauncherScale)}).workArea;
+  const bounds=panelLayout(anchor,area,{...win.getBounds(),scale:effectiveLauncherScale,recording:Boolean(recording)});
+  const [minWidth,minHeight]=win.getMinimumSize();if(bounds.width<minWidth||bounds.height<minHeight)win.setMinimumSize(Math.min(minWidth,bounds.width),Math.min(minHeight,bounds.height));
+  win.setBounds(bounds);expandLauncher(false);
+ }
+ win.show();win.focus();
+}
 function refreshLauncher(expanded=launcherExpanded&&!launcherClosing){
  clearTimeout(launcherCloseTimer);launcherClosing=false;
  const anchor=launcherAnchor(launcherWindow.getBounds(),launcherExpanded,launcherLeft,effectiveLauncherScale);
@@ -212,12 +223,8 @@ async function createLauncher() {
 async function showPanel(page = 'clipboard') {
   if (page === 'recordings') { expandLauncher(false); await openRecordings(); return; }
   if (page === 'settings') { expandLauncher(false); await openSettings(); return; }
-  expandLauncher(false);
-  const fin = launcherAnchor(launcherWindow.getBounds(),launcherExpanded,launcherLeft,effectiveLauncherScale);
-  const bounds = mainWindow.getBounds();
-  mainWindow.setBounds(clampBounds(fin.x + Math.round(76*effectiveLauncherScale), fin.y + Math.round(70*effectiveLauncherScale) - bounds.height, bounds.width, bounds.height));
   mainWindow.webContents.send('navigate', page);
-  mainWindow.show(); mainWindow.focus();
+  showBesideLauncher(mainWindow);
 }
 function sendAnnotations() {
   for (const win of [overlayWindow, recorderWindow]) if (win && !win.isDestroyed()) win.webContents.send('annotations-changed', board.state);
@@ -247,7 +254,7 @@ async function createOverlay() {
 function closeOverlay() { overlayWindow?.destroy(); overlayWindow = null; board.reset(); }
 async function openRecorder(autoStart = false) {
   if (recorderWindow && !recorderWindow.isDestroyed()) {
-    recorderWindow.show(); recorderWindow.focus();
+    showBesideLauncher(recorderWindow);
     controlsHidden=false;broadcast();
     return;
   }
@@ -269,7 +276,7 @@ async function openRecorder(autoStart = false) {
   });
   recorderWindow.on('closed', () => { recorderWindow = null; selectedSource = null;screenshotSession=null; closeOverlay(); });
   await recorderWindow.loadURL('shark://app/recorder.html');
-  recorderWindow.show();
+  showBesideLauncher(recorderWindow);
 }
 
 function fileClipboard(mode, files) {

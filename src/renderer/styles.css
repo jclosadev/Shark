@@ -633,19 +633,21 @@ select { background: #252521; border: 1px solid #3c3c34; border-radius: 5px; pad
 
 /* Five evenly spaced capsules follow the curve of the fin. */
 .launcher.expanded .fin-button{top:112px;}
-.launcher .fin-button .fin{transition:transform .3s cubic-bezier(.2,.8,.2,1)!important;transform-origin:50% 75%;}
-.launcher .fin-button:hover .fin{transform:rotate(-9deg) translateY(-3px) scale(1.06);}
+.launcher .fin-button .fin{transition:transform .4s cubic-bezier(.16,1,.3,1),filter .3s ease!important;transform-origin:50% 75%;}
+.launcher .fin-button:hover .fin{transform:translateY(-3px) rotate(-11deg) scale(1.1);filter:brightness(1.12) drop-shadow(0 0 6px #ffffff59);}
 .launcher .fin-button:active .fin{transform:rotate(3deg) scale(.94);transition-duration:.12s!important;}
-.launcher .launcher-actions,.launcher.expanded .launcher-actions{display:block;left:0;top:0;width:320px;height:296px;padding:0;border:0;background:none;box-shadow:none;animation:none;pointer-events:none;}
+.launcher .launcher-actions,.launcher.expanded .launcher-actions{display:none;left:0;top:0;width:272px;height:296px;padding:0;border:0;background:none;box-shadow:none;animation:none;pointer-events:none;}
+.launcher.expanded .launcher-actions{display:block;}
+.launcher:not(.expanded) .launcher-actions{display:none!important;visibility:hidden;pointer-events:none;}
 .launcher.expanded.opens-left .launcher-actions{left:0;}
-.launcher .launcher-action{position:absolute!important;width:168px;height:44px;min-height:44px;padding:0 13px;border:1px solid var(--launcher-border);border-radius:24px;background:var(--launcher-surface);box-shadow:0 3px 7px #0003;pointer-events:auto;transition:background .16s,border-color .16s,scale .2s!important;}
-.launcher .launcher-action:nth-child(1){left:72px!important;top:10px!important;--step:0;}.launcher .launcher-action:nth-child(2){left:124px!important;top:66px!important;--step:1;}.launcher .launcher-action:nth-child(3){left:142px!important;top:122px!important;--step:2;}.launcher .launcher-action:nth-child(4){left:124px!important;top:178px!important;--step:3;}.launcher .launcher-action:nth-child(5){left:72px!important;top:234px!important;--step:4;}
+.launcher .launcher-action{position:absolute!important;width:168px;height:44px;min-height:44px;padding:0 13px;border:1px solid var(--launcher-border);border-radius:24px;background:var(--launcher-surface);box-shadow:0 3px 7px #0003;pointer-events:auto;transition:background .2s,border-color .2s,box-shadow .22s,scale .22s cubic-bezier(.2,.8,.2,1)!important;}
+.launcher .launcher-action:nth-child(1){left:24px!important;top:10px!important;--step:0;}.launcher .launcher-action:nth-child(2){left:76px!important;top:66px!important;--step:1;}.launcher .launcher-action:nth-child(3){left:94px!important;top:122px!important;--step:2;}.launcher .launcher-action:nth-child(4){left:76px!important;top:178px!important;--step:3;}.launcher .launcher-action:nth-child(5){left:24px!important;top:234px!important;--step:4;}
 .launcher.opens-left .launcher-action:nth-child(1),.launcher.opens-left .launcher-action:nth-child(5){left:80px!important;}.launcher.opens-left .launcher-action:nth-child(2),.launcher.opens-left .launcher-action:nth-child(4){left:28px!important;}.launcher.opens-left .launcher-action:nth-child(3){left:10px!important;}
 .launcher.expanded .launcher-action{animation:capsule-open .3s calc(var(--step)*.025s) cubic-bezier(.16,1,.3,1) both!important;}
-.launcher .launcher-action:hover,.launcher .launcher-action.record-action:hover{background:color-mix(in srgb,var(--launcher-surface),white 9%);border-color:#ffffff46;scale:1.035;box-shadow:0 4px 10px #0004;}
+.launcher .launcher-action:hover,.launcher .launcher-action.record-action:hover{background:color-mix(in srgb,var(--launcher-surface),white 13%);border-color:#ffffff65;scale:1.04;box-shadow:0 0 0 1px #ffffff08,0 0 10px #ffffff12,0 5px 12px #0004;}
 .launcher .launcher-action:active{scale:.98;}.launcher.closing .launcher-action{animation:capsule-close .15s ease-in both!important;pointer-events:none;}
 .expanded .launcher-clock{left:0;top:194px;}.expanded.opens-left .launcher-clock{left:auto;right:0;}
-@keyframes capsule-open{from{opacity:0;translate:var(--capsule-shift,-22px) 0;}to{opacity:1;translate:0 0;scale:1;}}
+@keyframes capsule-open{from{opacity:0;translate:var(--capsule-shift,-22px) 0;}to{opacity:1;translate:0 0;}}
 @keyframes capsule-close{to{opacity:0;translate:var(--capsule-shift,-22px) 0;}}
 .opens-left{--capsule-shift:22px;}[data-motion=off] .launcher.expanded .launcher-action{animation:none!important;}[data-motion=off] .launcher .fin-button .fin{transition:none!important;}
 
